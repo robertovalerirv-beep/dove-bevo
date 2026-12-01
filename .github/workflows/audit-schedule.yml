@@ -1,0 +1,29 @@
+# Daily dependency audit. The audit in ci.yml runs only when someone pushes, but advisories are published
+# after a lockfile is merged: on 01/11/2026 `cross-spawn` turned red on an unrelated docs PR, five days after
+# the last green run on main. This job finds it the day it appears, on main, not on someone's next PR.
+# `npm audit` reads package-lock.json: no install is needed. Same two commands as ci.yml and `npm run verify`.
+name: Dependency audit
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: npm audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10 # a stuck request must fail (and show red), not hang
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm audit --audit-level=high
+      # What runs in the Worker and the browser: any advisory, whatever its severity.
+      - run: npm audit --omit=dev --audit-level=low

@@ -33,6 +33,35 @@ Non stanno in SPEC né negli ADR: chi tocca queste parti li legga prima.
 
 ---
 
+## 2026-12-01 · Numeri di Instagram, `cross-spawn` e audit giornaliero (ramo `claude/nifty-franklin-8ahsdh`, PR #452)
+
+**Richiesta di Roberto:** aggiornare i numeri di Instagram in `docs/brand/social.md`; analisi dei canali gratuiti fuori da Instagram e piano d'azione (solo chat, nessun file); poi capire perché la CI della PR è risultata rossa senza che me ne accorgessi prima ed evitare che si ripeta.
+
+**Fatto**
+- `docs/brand/social.md`: dati dell'export «Insight sull'account» del 31/10–30/11 (248 follower, 27.421 account che hanno visualizzato, pubblico 80,8 % uomini, Milano 41,2 %); i tocchi sul link non sono nell'export e restano «da rilevare».
+- `package-lock.json`: `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m, critica, dipendenza di sviluppo da `eslint`). Tre righe riapplicate a mano su un lockfile ripristinato, perché il container ha Node 22 / npm 10 e `npm audit fix` riscriveva altre voci (campi `libc`, `minimatch`). Il checksum coincide con `npm view cross-spawn@7.1.2 dist.integrity`; `npm audit signatures` verifica le firme; il diff 7.0.6 → 7.1.2 è solo escaping per `cmd.exe`, senza script di installazione né rete. Le versioni 7.1.0–8.0.0 sono uscite in 11 ore il 28–29/11: la provenienza su GitHub resta da controllare a mano.
+- `.github/workflows/audit-schedule.yml`: i due `npm audit` di `verify` ogni giorno alle 06:17 UTC e a richiesta, con `timeout-minutes: 10` e le Actions fissate a SHA. `npm audit` legge il lockfile, quindi non installa nulla.
+- `CLAUDE.md`, «Lezioni dai fallimenti»: una riga nuova su questo errore.
+
+**Perché la CI era rossa e non me ne ero accorto (cause, non scuse)**
+1. L'avviso è comparso dopo l'ultima CI verde di `main` (26/11): `npm audit` guarda il database del momento, e nessun controllo girava tra due push. Dependabot non aveva nessun avviso su `cross-spawn` (3 avvisi in elenco, nessuno su di lui): solo `npm audit` lo vedeva.
+2. In questo clone `core.hooksPath` era vuoto: il `pre-push` (che lancia `npm run verify`, `npm audit` compreso) non c'era, perché lo imposta `./init.sh` e non l'ho eseguito a inizio sessione. Un `npm audit` a mano prima del push avrebbe mostrato il problema.
+3. Il hook di fine turno controlla solo i file `.ts` e `.tsx`: una modifica di sola documentazione non fa partire nessun controllo.
+4. Non ho aggiornato PROGRESS alla chiusura del primo lavoro, come chiede CLAUDE.md: l'ho fatto solo ora.
+
+**Perché `verify` falliva nel container di sessione (misurato, non ipotizzato)**
+- Nel passo «App: presentazione e rotte mobile» due test (`Tutti reveals uncategorized verified menus…`, `app map actions reclaim the footer…`) fallivano a 320 px: «Locate» a `y=620`, «Add» a `y=596`, stabili per 2 s (non è una corsa col tempo). Falliscono uguali sul commit precedente (`2837947`, worktree a parte con la sua build) e con Node 24: non dipendono dal codice di questa sessione né dalla versione di Node.
+- Causa: `--attribution-h` vale 48 px dentro la mappa (le attribuzioni vanno a capo su due righe) e 24 px di riserva fuori; «Add» (assoluto, nella mappa) usa 48 + 8 = 56 px dal fondo, «Locate» (fisso, fuori dalla mappa) 24 + 8 = 32 px. Le attribuzioni vanno a capo perché nel container `sans-serif`, `Roboto` e `Segoe UI` si risolvono tutti in Inter, più largo di Liberation Sans (che la CI installa con `playwright install --with-deps`). Con Liberation Sans come predefinito i due test passano; con DejaVu Sans falliscono.
+- Come eseguire `verify` e il push in quel container: `FONTCONFIG_FILE` su un file che antepone Liberation Sans a `sans-serif`, `Roboto`, `Segoe UI` e `BlinkMacSystemFont` (`<match target="pattern">` con `<edit name="family" mode="prepend" binding="strong">`, incluso `/etc/fonts/fonts.conf`).
+- Limite noto, non corretto qui: con un font di sistema più largo di quello previsto su un telefono, a 320 px «Locate» e «Add» possono non allinearsi (la variabile ha due valori in due contesti). Da valutare a parte, con una misura su un dispositivo reale.
+
+**Prove:** `npm ci` con il lockfile modificato installa `cross-spawn@7.1.2`; `npm audit --audit-level=high` e `npm audit --omit=dev --audit-level=low` escono con 0 (restano 8 avvisi moderati su `minimatch`, sotto soglia, che richiedono `--force` fuori range); `npm run lint`, `npm run typecheck`, `prettier --check` exit 0; `npm run test` 903 su 903; `check-feature-list` ok (con il tag `spec-approved-17` scaricato); `check-workflows`, `check-config` exit 0; `vitest` su `ci-parity` e `check-config` 12 su 12.
+
+**Cosa verificare a mano (Roberto)**
+- Le release di `moxystudio/node-cross-spawn` su GitHub (chi ha pubblicato 7.1.2).
+- Dopo il merge, lanciare «Dependency audit» una volta da Actions («Run workflow») e controllare che sia verde. Se fallisce, GitHub avvisa chi ha modificato per ultimo il `cron`: controlla che le notifiche delle Actions siano attive per il tuo account.
+- Se vuoi Dependabot anche per `minimatch`: oggi l'avviso 4 è aperto dal 10/11 e la correzione richiede `typescript-eslint` fuori range (ADR 0008).
+
 ## 2026-11-26 · Smoke test del deploy con tentativi e rischi del pen test decisi (ramo `claude/wonderful-johnson-pvglkt`)
 
 **Richiesta di Roberto:** verificare la segnalazione di Copilot sul deploy, controllare la repo, correggere ciò che serve.

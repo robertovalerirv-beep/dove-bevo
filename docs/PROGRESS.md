@@ -33,6 +33,23 @@ Non stanno in SPEC né negli ADR: chi tocca queste parti li legga prima.
 
 ---
 
+## 2026-12-02 · Primo contatto con 7 agenzie di Milano per portare visite al sito (ramo `claude/partnership-agenzie-milano-1d3ea7`)
+
+**Richiesta di Roberto:** trovare e contattare agenzie di comunicazione di Milano per partnership, con l'obiettivo di alzare le visite al sito; provocatorio sui prezzi, costi chiari. Nessuna modifica al codice.
+
+**Fatto**
+- Roberto ha inviato oggi (02/12/2026) da `dovebevo@gmail.com` una mail per agenzia, con il press kit in PDF. Destinatari: Cimiciurri (IAKI), C3Buzz, Art District, Housegram/BeVertical, Flawless Living, Westwood PR, Doom Entertainment (via ufficio stampa, con richiesta di girarla al reparto brand). Gli indirizzi erano pubblicati sui siti delle agenzie (letti il 02/12); non sono salvati nel repository.
+- Contenuto della richiesta: idee, parere, formule di partnership, costi chiari (test di 4 settimane e mandato continuativo), visite attese. Le agenzie con clienti nel settore alcolici sono un vantaggio (porta a future partnership dichiarate «Sponsorizzato», D-34), non un conflitto.
+- Dati nel press kit (v8, fuori dal repository in `docs/materiali/marketing/`): Milano 127 bar su 724 con un prezzo (17,5 %), 384 prezzi (dashboard `/admin`, 02/12); spritz mediana 7,00 € (45 prezzi, da 3,50 a 11), lo stesso drink costa fino a ×3 da un bar all'altro (celle pubbliche del sito, 14/10–02/12); Instagram 1/11–1/12: 248 follower, 27.654 account che hanno visualizzato, 287 mi piace, 95 condivisioni, carosello dei quartieri 15,2k visualizzazioni.
+
+**Prove:** nessun comando di test (solo documentazione); invio fatto a mano da Roberto.
+
+**Cosa resta (Roberto):** raccogliere le risposte nei prossimi giorni e riportarle qui; confrontare costi e proposte prima di scegliere. Nessuna risposta ricevuta alla data della voce.
+
+**Da sapere:** il press kit dice «nessun marchio di alcolici» per la campagna attuale: va riscritto se arriva una partnership con un marchio. Un marchio che paga non cambia mai i prezzi sulla mappa.
+
+---
+
 ## 2026-12-01 · Numeri di Instagram, `cross-spawn` e audit giornaliero (ramo `claude/nifty-franklin-8ahsdh`, PR #452)
 
 **Richiesta di Roberto:** aggiornare i numeri di Instagram in `docs/brand/social.md`; analisi dei canali gratuiti fuori da Instagram e piano d'azione (solo chat, nessun file); poi capire perché la CI della PR è risultata rossa senza che me ne accorgessi prima ed evitare che si ripeta.

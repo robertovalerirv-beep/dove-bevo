@@ -8,6 +8,10 @@ export default defineConfig(
       "dist/",
       "mobile-apps/web/.build/",
       "mobile-apps/web/components/tests/dist/",
+      // Built by the mobile presentation tests, which verify runs after lint: a second
+      // local verify would otherwise lint the bundles of the first one.
+      "mobile-apps/web/tests/dist/",
+      "mobile-apps/web/test-results/",
       "docs/materiali/", // local marketing material, not in the repository
       ".claude/worktrees/", // other sessions' checkouts of this repository (local only)
       "backup-*/",

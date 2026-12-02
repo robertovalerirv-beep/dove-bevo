@@ -27,16 +27,20 @@ if ! sha256sum --check --status "$hashes" 2>/dev/null; then
   sha256sum .claude/hooks/session-start.sh package.json package-lock.json > "$hashes"
 fi
 
-# Fonts as on the Ubuntu runner of CI: the cloud image maps sans-serif to Inter, and the
-# mobile app (system font stack) then wraps differently at 320 px than in CI.
+# Fonts as on the CI runner: the cloud image resolves sans-serif, Roboto and Segoe UI to Inter,
+# wider than the Liberation Sans that CI installs, so two mobile layout tests fail at 320 px
+# only here (docs/PROGRESS.md, 01/12/2026). Liberation Sans goes first for the families the
+# app's system font stack asks for.
 fcdir="$HOME/.config/fontconfig"
 fcconf='<?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
-<fontconfig>
-  <alias binding="strong"><family>sans-serif</family><prefer><family>DejaVu Sans</family></prefer></alias>
-  <alias binding="strong"><family>serif</family><prefer><family>DejaVu Serif</family></prefer></alias>
-  <alias binding="strong"><family>monospace</family><prefer><family>DejaVu Sans Mono</family></prefer></alias>
-</fontconfig>'
+<fontconfig>'
+for family in sans-serif Roboto "Segoe UI" BlinkMacSystemFont; do
+  fcconf="$fcconf
+  <match target=\"pattern\"><test name=\"family\"><string>$family</string></test><edit name=\"family\" mode=\"prepend\" binding=\"strong\"><string>Liberation Sans</string></edit></match>"
+done
+fcconf="$fcconf
+</fontconfig>"
 if [ "$(cat "$fcdir/fonts.conf" 2>/dev/null)" != "$fcconf" ]; then
   mkdir -p "$fcdir"
   printf '%s\n' "$fcconf" > "$fcdir/fonts.conf"

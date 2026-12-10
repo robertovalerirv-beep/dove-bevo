@@ -30,6 +30,10 @@ export const MAX_ITEMS = 80;
 export const REVIEW_AFTER_REPORTS = 3;
 /** counters and dedup keep only today and yesterday: deleted within 48 h (SPEC 14, ADR 0016). */
 export const KEEP_DAYS = 1;
+/** Daily interest per bar (venue_daily, SPEC 1.21): a year and a month, enough to compare with last season. */
+export const VENUE_DAILY_KEEP_DAYS = 400;
+/** Bars the admin's interest list returns, most opened first (ADR 0054). */
+export const INTEREST_ROWS = 300;
 
 /** Minimum time between two coverage calculations: protects the D1 read quota (ADR 0022). */
 export const COVERAGE_MIN_INTERVAL_MS = 10_000;

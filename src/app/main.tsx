@@ -26,6 +26,11 @@ if (root && /^\/admin\/?$/.test(location.pathname)) {
   void import("./views/VerifiedPage").then(({ VerifiedPage }) => {
     render(<VerifiedPage />, root);
   });
+} else if (root && /^\/admin\/locale\/[^/]+\/?$/.test(location.pathname)) {
+  // Report of one bar for its manager (SPEC 1.21): its own chunk, behind the same Access as /admin.
+  void import("./views/VenueReport").then(({ VenueReportPage }) => {
+    render(<VenueReportPage />, root);
+  });
 } else if (root && /^\/(privacy|regole)\/?$/.test(location.pathname)) {
   // Legal pages: their own chunk too, the map and its code are not loaded.
   const kind = location.pathname.startsWith("/privacy") ? "privacy" : "rules";

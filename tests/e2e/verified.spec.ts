@@ -216,7 +216,7 @@ test("MD-08 a bar that is not verified has the same page as before", async ({ pa
   await expect(sheet.getByRole("region", { name: "Orari" })).toHaveCount(0);
 });
 
-test("MD-11 the bar page of a verified bar sends its key once per visit, another bar none", async ({
+test("MD-11 the bar page sends its key and cell once per visit, verified or not (SPEC 1.21)", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -253,12 +253,17 @@ test("MD-11 the bar page of a verified bar sends its key once per visit, another
     dispatchEvent(new PopStateEvent("popstate"));
   }, CAMPARINO);
   await expect(sheet).toBeVisible();
-  expect(await viewedEvents()).toEqual([{ e: "venue_viewed", p: { venue: CAMPARINO } }]);
+  // The visit started on the bar's address: from a link (SPEC 1.21).
+  expect(await viewedEvents()).toEqual([
+    { e: "venue_viewed", p: { venue: CAMPARINO, cell: "u0nd9", from: "link" } },
+  ]);
 
-  // A visit to a bar that is not verified: a plain view, no key.
+  // Since SPEC 1.21 a bar that is not verified sends its key too: the admin sees every bar's interest.
   await page.goto("/bar/n2420779240?c=u0nd9");
   await expect(page.getByRole("heading", { name: "Prezzi" })).toBeVisible();
-  expect(await viewedEvents()).toEqual([{ e: "venue_viewed" }]);
+  expect(await viewedEvents()).toEqual([
+    { e: "venue_viewed", p: { venue: "n2420779240", cell: "u0nd9", from: "link" } },
+  ]);
 });
 
 // ---- Admin page «Gestori verificati» (MD-06) ----

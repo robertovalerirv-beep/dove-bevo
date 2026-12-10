@@ -1695,3 +1695,44 @@
 :root[data-theme="dark"]:not([data-dovebevo-mobile-shell]) .map__attribution a {
   color: var(--ink);
 }
+
+/* «Locali da agganciare» and the report of one bar in /admin (SPEC 1.21, ADR 0054) */
+.interest__tools {
+  grid-template-columns: 1fr;
+}
+.interest__tools label:first-child {
+  display: grid;
+  gap: var(--space-1);
+  font-weight: var(--weight-semibold);
+}
+.interest__state {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--size-caption);
+}
+.report section {
+  margin: var(--space-6) 0;
+}
+.report__where {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+}
+.report__months {
+  margin-top: var(--space-4);
+}
+@media print {
+  .report__nav,
+  .report [role="status"] {
+    display: none;
+  }
+  .report .cov__minor {
+    display: table-cell;
+  }
+  .report .cov__sub {
+    display: none;
+  }
+}
+/* Figures stay on one line ("12,00 €"), names and labels wrap. */
+.report .cov__table td {
+  white-space: nowrap;
+}

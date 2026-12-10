@@ -32,11 +32,18 @@ test("venues_verified holds only the bar key, its cell, its name and the hours (
     .map((line) => line.trim().split(/\s+/)[0])
     .filter(Boolean);
   expect(columns).toEqual(["venue_key", "cell", "name", "hours"]);
-  // No later migration may widen it with personal or economic data without changing this test.
+  // No later migration may change it (widen it with personal or economic data, rebuild it, write to it)
+  // without changing this test. Reading it is allowed: 0019 copies the verified bars' past openings into
+  // venue_daily (SPEC 1.21, ADR 0054).
+  const changes =
+    /\b(?:CREATE|ALTER|DROP)\s+(?:TABLE|INDEX|TRIGGER|VIEW)\b[^;]*\bvenues_verified\b|\b(?:INSERT|REPLACE)\b[^;]*\bINTO\s+venues_verified\b|\bUPDATE\s+venues_verified\b|\bDELETE\s+FROM\s+venues_verified\b/i;
   for (const name of readdirSync("migrations").filter((n) => Number(n.slice(0, 4)) > 8)) {
-    const later = readFileSync(`migrations/${name}`, "utf8");
-    expect(later, name).not.toMatch(/venues_verified/i);
+    const later = readFileSync(`migrations/${name}`, "utf8").replace(/--.*$/gm, "");
+    expect(later, name).not.toMatch(changes);
   }
+  // The pattern catches a change: a widened table would fail here.
+  expect("ALTER TABLE venues_verified ADD COLUMN phone TEXT;").toMatch(changes);
+  expect("INSERT INTO venues_verified (venue_key) VALUES ('n1');").toMatch(changes);
 });
 
 test("the cell answer lists verified bars as keys only", async ({ request }) => {

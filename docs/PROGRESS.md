@@ -33,6 +33,37 @@ Non stanno in SPEC né negli ADR: chi tocca queste parti li legga prima.
 
 ---
 
+## 2026-12-10 · SPEC 1.21: leve per agganciare i locali in `/admin` (milestone MI, ramo `claude/festive-feynman-tgg9i9`)
+
+**Richiesta di Roberto:** una pagina admin che dia dati e leve per agganciare nuovi locali, senza toccare le code di approvazione. Scelte in chat: leva 1 (interesse anonimo per ogni locale) sì, leva 2 (il locale rispetto alla sua zona) sì ma solo in admin, sito pubblico invariato (gestori verificati in cima all'Elenco), leva 3 (contatori per zona) no per ora, un commit unico.
+
+**Fatto**
+- SPEC 1.21 (D-38, 7.9, 8, 12, 14, MD-11 riscritta, MI-01…MI-04), ADR 0054, migrazione `0019_venue_daily.sql` (tabella `venue_daily` e copia delle aperture dei verificati già contate).
+- Client: `venue_viewed` porta chiave e cella di ogni bar e `from` (`search` dalla ricerca per nome, `link` se la visita è partita da `/bar/…`, `src/app/app.tsx`); «Indicazioni» invia `directions` (`src/app/components/BarSheet.tsx`). Nuovo hash di `app.tsx` nel contratto delle app native.
+- Worker (`src/worker/routes/events.ts`): conta solo un bar pubblico in quella cella, una volta per indirizzo, bar, tipo e giorno (HMAC a sale giornaliero in `dedup`), somme in `venue_daily`; chiave, cella e provenienza mai in `metrics_daily`; pulizia a 400 giorni nel cron. Rotte `GET /api/admin/interest?days=30|90` e `GET /api/admin/venue/:key`.
+- Admin: sezione «Locali da agganciare» (`src/app/views/Interest.tsx`) e report `/admin/locale/<chiave>?c=<cella>` (`src/app/views/VenueReport.tsx`), entrambi chunk a richiesta; il report si stampa o si salva in PDF dal browser.
+- `PRIVACY-NOTES.md`, `/privacy` in italiano e inglese; guardia della feature list su `spec-approved-18`.
+
+**Test cambiati e perché:** il requisito MD-11 è cambiato con la 1.21 (si contano tutti i bar pubblici, in `venue_daily`): riscritti il blocco MD-11 di `tests/worker/verified.test.ts` e il test MD-11 di `tests/e2e/verified.spec.ts` (ora attende anche `cell` e `from: "link"`). Cambiato anche `tests/security/verified.spec.ts` (MD-10): vietava a ogni migrazione dopo la 0008 di *nominare* `venues_verified`; la 0019 la legge soltanto (copia le aperture dei verificati). Requisito MD-10 invariato: ora il test vieta di crearla, modificarla, scriverla o cancellarla (anche con indici, trigger e viste) e prova che il controllo scatta su `ALTER TABLE` e `INSERT INTO`. Nessun altro test toccato: le due collisioni con `admin.spec.ts` e `admin-coverage.spec.ts` (secondo `role="status"`, secondo «Riprova») sono state risolte nel codice nuovo.
+
+**Prove**
+- `npx tsc -b`, `npm run lint`, `npx prettier --check .`: verdi.
+- `npm run test`: 71 file, 918 test verdi.
+- `tests/worker/interest.test.ts` sul commit precedente (worktree a parte): 8 test su 12 falliscono per il motivo giusto (400 sulle proprietà nuove, 404 sulle rotte admin, pulizia che non tocca `venue_daily`); i 4 che passano sono controlli di 400/403 e colonne.
+- e2e Chromium e WebKit 390×844: `interest.spec.ts`, `admin.spec.ts`, `admin-coverage.spec.ts`, `verified.spec.ts`, `events.spec.ts` verdi; axe senza violazioni su sezione e report; report senza scorrimento orizzontale a 390 px; con il foglio di stampa il pulsante sparisce.
+- `npm run verify` completo nel hook `pre-push` (vedi PR).
+
+**Revisioni:** `security-reviewer` OK, nessun rilievo. `spec-reviewer`: corretti nello stesso commit il posto nell'Elenco con il solo prezzo HH (D-13), `from` senza bar → 400, la provenienza che restava attaccata dopo una scheda non caricata, le celle non lette segnate «non trovato», il messaggio per l'indirizzo del report non valido, le conferme in `dedup` restituite se la scrittura in `venue_daily` fallisce. **MI-01…MI-04 restano `false`**: mancano test per alcune clausole della verifica (provenienza assente da un pin della mappa; tetto di 300 righe; filtro «Nascondi i gestori verificati» e stato «Verificato» nell'e2e; mediana, giudizio, gestori vicini e conferme nel report; paragrafo di `/privacy` nelle due lingue; misura della shell prima e dopo). Si chiudono in un ramo successivo.
+
+**Da fare per Roberto**
+- Leggere SPEC 1.21 e, se va bene, creare e pubblicare il tag `spec-approved-18` sul commit di questa PR: senza il tag la guardia della feature list in CI fallisce.
+- Ricostruire le app iOS e Android (nuovo hash di `app.tsx`): contano le aperture come il sito, non «Indicazioni» (scheda loro).
+
+**Da verificare a mano dopo il deploy**
+- Aprire tre schede (dalla mappa, dalla ricerca, da un link `/bar/…`) e toccare «Indicazioni»; il giorno dopo in «Locali da agganciare» le cifre devono essere 1 per tipo.
+- Stampare un report dal telefono e dal computer e salvarlo in PDF.
+- «Gestori verificati» mostra ancora le aperture storiche (copiate dalla migrazione).
+
 ## 2026-12-02 · Primo contatto con 7 agenzie di Milano per portare visite al sito (ramo `claude/partnership-agenzie-milano-1d3ea7`)
 
 **Richiesta di Roberto:** trovare e contattare agenzie di comunicazione di Milano per partnership, con l'obiettivo di alzare le visite al sito; provocatorio sui prezzi, costi chiari. Nessuna modifica al codice.

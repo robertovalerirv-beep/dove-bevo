@@ -8,7 +8,7 @@ import { STALE_DAYS } from "../../shared/config";
 import { summarizeMetrics } from "../../shared/metrics";
 import { CELL_PRECISION, encodeGeohash } from "../../shared/geohash";
 import { CELL_PATTERN, OSM_KEY_PATTERN } from "../../shared/venue";
-import { COVERAGE_MIN_INTERVAL_MS, MAX_ITEMS } from "../config";
+import { COVERAGE_MIN_INTERVAL_MS, INTEREST_ROWS, MAX_ITEMS } from "../config";
 import { coverageSnapshot, forgetCoverage } from "../lib/coverage";
 import { romeDay } from "../lib/day";
 import {
@@ -19,6 +19,8 @@ import {
   listPricesToReview,
   clearBarReports,
   getCurrentPrice,
+  getVenueReportRows,
+  listInterest,
   listBarReports,
   runStatements,
   writePriceStatements,
@@ -97,6 +99,59 @@ admin.get("/metrics", async (c) => {
     .slice(0, 10);
   c.header("Cache-Control", "no-store");
   return c.json({ days: summarizeMetrics(await listMetrics(c.env.DB, since)) });
+});
+
+// ---- Interest in each bar (SPEC 1.21, ADR 0054): levers to talk to the managers ----
+
+/** "YYYY-MM-DD" of `days - 1` days before today in Rome: a period of `days` days ending today. */
+const periodStart = (days: number) =>
+  new Date(Date.parse(`${romeDay()}T12:00:00Z`) - (days - 1) * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
+// The public bars most opened in the last 30 or 90 days. One range read of venue_daily.
+admin.get("/interest", async (c) => {
+  const days = z.enum(["30", "90"]).safeParse(c.req.query("days") ?? "30");
+  if (!days.success) throw new ApiError("bad_request");
+  const since = periodStart(Number(days.data));
+  c.header("Cache-Control", "no-store");
+  return c.json({ since, ...(await listInterest(c.env.DB, since, INTEREST_ROWS)) });
+});
+
+type Sums = [number, number, number, number];
+const sum = (
+  rows: { views: number; directions: number; from_search: number; from_link: number }[],
+): Sums =>
+  rows.reduce<Sums>(
+    (t, r) => [t[0] + r.views, t[1] + r.directions, t[2] + r.from_search, t[3] + r.from_link],
+    [0, 0, 0, 0],
+  );
+
+// One bar's interest month by month (a year) and its contributions; names and prices come from the
+// public cell data the admin page reads itself.
+admin.get("/venue/:key", async (c) => {
+  const key = VenueKey.safeParse(c.req.param("key"));
+  if (!key.success) throw new ApiError("bad_request");
+  const { days, entered, entered90 } = await getVenueReportRows(
+    c.env.DB,
+    key.data,
+    periodStart(366),
+    periodStart(90),
+  );
+  const last = periodStart(30);
+  const before = periodStart(60);
+  const byMonth = new Map<string, typeof days>();
+  for (const d of days)
+    byMonth.set(d.day.slice(0, 7), [...(byMonth.get(d.day.slice(0, 7)) ?? []), d]);
+  c.header("Cache-Control", "no-store");
+  return c.json({
+    months: [...byMonth].map(([month, rows]) => [month, ...sum(rows)]),
+    last30: sum(days.filter((d) => d.day >= last)),
+    previous30: sum(days.filter((d) => d.day >= before && d.day < last)),
+    first: days.at(-1)?.day ?? null,
+    entered,
+    entered90,
+  });
 });
 
 admin.get("/coverage", async (c) => {

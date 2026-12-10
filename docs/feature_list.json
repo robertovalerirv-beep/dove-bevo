@@ -795,28 +795,28 @@
     "milestone": "MI",
     "descrizione": "Interesse anonimo per ogni bar pubblico",
     "verifica": "unit/sec/e2e Chromium e WebKit 390×844: aprendo una scheda `venue_viewed` porta chiave, cella e provenienza (`search` dalla ricerca per nome, `link` se la visita è partita dall'indirizzo del bar, nessuna dalla mappa o dall'Elenco); il tocco su «Indicazioni» invia `directions` con chiave e cella; il Worker somma in `venue_daily` (giorno, bar, cella, aperture, indicazioni, da ricerca, da link) solo per un bar pubblico di quella cella (non per una chiave inventata, un bar di un'altra cella, nascosto o non approvato), una volta per indirizzo, bar, tipo e giorno con HMAC a sale giornaliero in `dedup`; chiave, cella e provenienza non entrano mai in `metrics_daily`; proprietà fuori posto → 400; la pulizia notturna tiene 400 giorni; la migrazione `0019` porta in `venue_daily` le aperture dei verificati già contate",
-    "passes": false
+    "passes": true
   },
   {
     "id": "MI-02",
     "milestone": "MI",
     "descrizione": "«Locali da agganciare» in `/admin`",
     "verifica": "unit/sec/e2e: `GET /api/admin/interest?days=30|90` senza JWT Access valido → 403, periodo diverso → 400, con JWT i bar pubblici per aperture decrescenti (al massimo 300) con indicazioni, ricerche, link e i bar con un prezzo attivo, `Cache-Control: no-store`, un bar nascosto in seguito escluso; in `/admin` la sezione, in un chunk a richiesta, mostra nome e città dai dati pubblici della cella, stato (verificato, con prezzi, senza prezzi), filtri «Solo locali senza prezzi» e «Nascondi i gestori verificati», periodo 30 o 90 giorni e il link al report; axe senza violazioni; le code di approvazione non cambiano",
-    "passes": false
+    "passes": true
   },
   {
     "id": "MI-03",
     "milestone": "MI",
     "descrizione": "Report del locale da stampare per il gestore",
     "verifica": "unit/sec/e2e Chromium e WebKit 390×844: `GET /api/admin/venue/:key` protetto da Access dà i mesi dell'ultimo anno, gli ultimi 30 giorni contro i 30 prima, il primo giorno con dati e i prezzi inseriti (totale e ultimi 90 giorni); `/admin/locale/<chiave>?c=<cella>`, in un chunk a richiesta, mostra interesse, prezzi del locale con mediana della zona, giudizio e posizione tra i prezzi della cella, posto nell'Elenco della zona con «Birra media» oggi e con «Gestore verificato», gestori verificati vicini, conferme e prezzi da confermare, calcolati come la mappa; «Stampa o salva in PDF» e foglio di stampa senza pulsanti; nessuno scorrimento orizzontale a 390 px; axe senza violazioni; errore e indirizzo non valido lo dicono",
-    "passes": false
+    "passes": true
   },
   {
     "id": "MI-04",
     "milestone": "MI",
     "descrizione": "Nessun dato personale e sito pubblico invariato",
     "verifica": "unit/sec: `venue_daily` ha solo giorno, chiave, cella e somme, nessun IP, sessione o hash; `PRIVACY-NOTES.md` e `/privacy` (italiano e inglese) dicono che le aperture e i tocchi su «Indicazioni» sono contati per bar e per giorno in forma anonima; Elenco, pin, ricerca, scheda e ordine dei gestori verificati invariati (test esistenti verdi); shell ≤ 50 KB gzip; nessuna dipendenza nuova",
-    "passes": false
+    "passes": true
   },
   {
     "id": "M5-01",

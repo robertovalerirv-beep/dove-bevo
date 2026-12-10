@@ -77,6 +77,20 @@ describe("counting the interest in a bar (MI-01)", () => {
     expect(JSON.stringify(props)).not.toContain(CELL);
   });
 
+  it("the address is kept only as a day-salted HMAC in dedup, never in venue_daily", async () => {
+    const ip = "198.51.100.77";
+    await beacon([{ e: "venue_viewed", p: { venue: VESTA, cell: CELL } }], ip);
+    const rows = (
+      await env.DB.prepare("SELECT k, day FROM dedup").all<{ k: string; day: string }>()
+    ).results;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.k).toMatch(/^[0-9a-f]{32}$/);
+    expect(rows[0]?.day).toBe(romeDay());
+    const all = JSON.stringify([rows, await daily()]);
+    expect(all).not.toContain(ip);
+    expect(all).not.toContain("198.51.100");
+  });
+
   it("one address counts once per bar, kind and day; another address counts again", async () => {
     const same = "198.51.100.40";
     const open = [{ e: "venue_viewed", p: { venue: VESTA, cell: CELL } }];
@@ -217,6 +231,24 @@ describe("admin: bars most opened (MI-02)", () => {
     ]);
     const list = await (await admin("interest", await accessJwt())).json<InterestList>();
     expect(list.rows).toEqual([]);
+  });
+});
+
+describe("admin: at most 300 bars in the list (MI-02)", () => {
+  it("keeps the 300 most opened bars and leaves out the rest", async () => {
+    const values = Array.from(
+      { length: 305 },
+      (_, i) => `(?1, 'n${String(900000 + i)}', ?2, ${String(i + 1)}, 0, 0, 0)`,
+    );
+    await env.DB.prepare(
+      `INSERT INTO venue_daily (day, venue_key, cell, views, directions, from_search, from_link) VALUES ${values.join(", ")}`,
+    )
+      .bind(romeDay(), CELL)
+      .run();
+    const list = await (await admin("interest", await accessJwt())).json<InterestList>();
+    expect(list.rows).toHaveLength(300);
+    expect(list.rows[0]?.[2]).toBe(305);
+    expect(list.rows.at(-1)?.[2]).toBe(6);
   });
 });
 

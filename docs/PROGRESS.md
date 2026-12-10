@@ -33,6 +33,29 @@ Non stanno in SPEC né negli ADR: chi tocca queste parti li legga prima.
 
 ---
 
+## 2026-12-10 · MI-01…MI-04 chiuse con i test che mancavano (ramo `claude/festive-feynman-tgg9i9`, dopo la PR #462)
+
+**Richiesta di Roberto:** chiudere MI-01…MI-04 con i test.
+
+**Fatto** (solo test e documenti, nessun cambio al codice dell'app)
+- `tests/e2e/interest-more.spec.ts`, Chromium e WebKit 390×844:
+  - MI-01: una scheda aperta da un segnaposto della mappa non ha provenienza, anche dopo un link a un bar che non si è caricato (`/bar/n1?c=u0nd9`).
+  - MI-02: stato «Verificato» e filtro «Nascondi i gestori verificati», axe.
+  - MI-03: con i prezzi della cella fissati, la mediana (7,00 €), il giudizio (9,00 € ↑ Salato), la posizione (5° su 5), «meno di 5 prezzi» e «da confermare» sulla birra media, il posto nell'Elenco (3°, 1° con «Gestore verificato»), «2 altri locali sono gestori verificati», i prezzi inseriti, le conferme e i prezzi da confermare; axe.
+  - MI-04: `/privacy` in italiano e in inglese ha il paragrafo sulle aperture e su «Indicazioni».
+- `tests/worker/interest.test.ts`: la riga di `dedup` è un HMAC di 32 caratteri esadecimali del giorno, l'indirizzo non compare in `dedup` né in `venue_daily` (MI-01, MI-04); la lista si ferma a 300 bar (MI-02).
+
+**Prove**
+- Worker: `interest.test.ts` 14/14 verdi.
+- e2e `interest-more.spec.ts`: 8/8 verdi su Chromium e WebKit.
+- I test falliscono quando il codice è sbagliato:
+  - Togliendo l'azzeramento della provenienza in `app.tsx`, MI-01 riceve `"from": "link"`.
+  - Con il tetto a 400, il test riceve 305 righe invece di 300.
+- Shell (`node scripts/check-bundle-size.mjs`): 39 629 B su `2a85ff4` (prima della 1.21), 40 904 B dopo (+1 275 B, soprattutto i testi admin in `it.ts`), budget 51 200 B.
+- Nessuna dipendenza nuova.
+
+**Stato:** MI-01…MI-04 `passes: true`.
+
 ## 2026-12-10 · SPEC 1.21: leve per agganciare i locali in `/admin` (milestone MI, ramo `claude/festive-feynman-tgg9i9`)
 
 **Richiesta di Roberto:** una pagina admin che dia dati e leve per agganciare nuovi locali, senza toccare le code di approvazione. Scelte in chat: leva 1 (interesse anonimo per ogni locale) sì, leva 2 (il locale rispetto alla sua zona) sì ma solo in admin, sito pubblico invariato (gestori verificati in cima all'Elenco), leva 3 (contatori per zona) no per ora, un commit unico.
@@ -53,7 +76,7 @@ Non stanno in SPEC né negli ADR: chi tocca queste parti li legga prima.
 - e2e Chromium e WebKit 390×844: `interest.spec.ts`, `admin.spec.ts`, `admin-coverage.spec.ts`, `verified.spec.ts`, `events.spec.ts` verdi; axe senza violazioni su sezione e report; report senza scorrimento orizzontale a 390 px; con il foglio di stampa il pulsante sparisce.
 - `npm run verify` completo nel hook `pre-push` (vedi PR).
 
-**Revisioni:** `security-reviewer` OK, nessun rilievo. `spec-reviewer`: corretti nello stesso commit il posto nell'Elenco con il solo prezzo HH (D-13), `from` senza bar → 400, la provenienza che restava attaccata dopo una scheda non caricata, le celle non lette segnate «non trovato», il messaggio per l'indirizzo del report non valido, le conferme in `dedup` restituite se la scrittura in `venue_daily` fallisce. **MI-01…MI-04 restano `false`**: mancano test per alcune clausole della verifica (provenienza assente da un pin della mappa; tetto di 300 righe; filtro «Nascondi i gestori verificati» e stato «Verificato» nell'e2e; mediana, giudizio, gestori vicini e conferme nel report; paragrafo di `/privacy` nelle due lingue; misura della shell prima e dopo). Si chiudono in un ramo successivo.
+**Revisioni:** `security-reviewer` OK, nessun rilievo. `spec-reviewer`: corretti nello stesso commit il posto nell'Elenco con il solo prezzo HH (D-13), `from` senza bar → 400, la provenienza che restava attaccata dopo una scheda non caricata, le celle non lette segnate «non trovato», il messaggio per l'indirizzo del report non valido, le conferme in `dedup` restituite se la scrittura in `venue_daily` fallisce. **MI-01…MI-04 restavano `false`** (chiuse nella voce sopra): mancavano test per alcune clausole della verifica (provenienza assente da un pin della mappa; tetto di 300 righe; filtro «Nascondi i gestori verificati» e stato «Verificato» nell'e2e; mediana, giudizio, gestori vicini e conferme nel report; paragrafo di `/privacy` nelle due lingue; misura della shell prima e dopo). Si chiudono in un ramo successivo.
 
 **Da fare per Roberto**
 - Leggere SPEC 1.21 e, se va bene, creare e pubblicare il tag `spec-approved-18` sul commit di questa PR: senza il tag la guardia della feature list in CI fallisce.

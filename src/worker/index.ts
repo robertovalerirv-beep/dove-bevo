@@ -6,9 +6,9 @@ import { requireRealSecrets } from "./lib/env-guard";
 import { requireOrigin, requireSession } from "./lib/guards";
 import { rateLimit, readLimit } from "./lib/rate-limit";
 import { securityHeaders, withNonce } from "./lib/security-headers";
-import { KEEP_DAYS } from "./config";
+import { KEEP_DAYS, VENUE_DAILY_KEEP_DAYS } from "./config";
 import { romeDay } from "./lib/day";
-import { purgeOldKeys } from "./lib/db";
+import { purgeOldInterest, purgeOldKeys } from "./lib/db";
 import { requireAccess } from "./lib/access";
 import { admin } from "./routes/admin";
 import { events } from "./routes/events";
@@ -125,5 +125,10 @@ export default {
     const today = Date.parse(`${romeDay()}T12:00:00Z`);
     const oldestKept = new Date(today - KEEP_DAYS * 86_400_000).toISOString().slice(0, 10);
     await purgeOldKeys(env.DB, oldestKept);
+    // Interest per bar (SPEC 1.21): anonymous sums, kept a year and a month for the admin.
+    await purgeOldInterest(
+      env.DB,
+      new Date(today - VENUE_DAILY_KEEP_DAYS * 86_400_000).toISOString().slice(0, 10),
+    );
   },
 } satisfies ExportedHandler<Env>;

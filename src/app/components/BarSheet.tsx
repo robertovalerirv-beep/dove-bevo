@@ -4,6 +4,7 @@ import { it } from "../i18n/lang";
 import { loadCell, loadVenuePrices, ServiceBusy, type Venue } from "../lib/data";
 import { formatDate, formatPrice, todayRome } from "../lib/format";
 import { cellMedian, isStale, type Tier } from "../lib/tiers";
+import { track } from "../lib/events";
 import { directionsUrl } from "../lib/geo";
 import { drinkIcon, Icon } from "./Icon";
 import { LegalLinks } from "./LegalLinks";
@@ -301,6 +302,10 @@ export function BarSheet({
             class="btn btn--secondary"
             tabIndex={0}
             href={directionsUrl(venue.lat, venue.lon)}
+            onClick={() => {
+              // Counted for the admin, anonymously, once per bar and day (SPEC 1.21).
+              track("directions", { venue: venue.key, cell: venue.cell });
+            }}
             target="_blank"
             rel="noopener noreferrer"
           >

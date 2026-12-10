@@ -82,6 +82,8 @@ beforeEach(async () => {
       "prices_current",
       "cell_snapshot",
       "metrics_daily",
+      "venue_daily",
+      "dedup",
     ].map((t) => env.DB.prepare(`DELETE FROM ${t}`)),
   );
   await caches.default.delete(new Request(`${ORIGIN}/api/prices/${CELL}`));
@@ -242,10 +244,11 @@ describe("admin routes (MD-02)", () => {
     const old = new Date(Date.parse(`${day}T12:00:00Z`) - 31 * 86_400_000)
       .toISOString()
       .slice(0, 10);
+    // Since SPEC 1.21 the openings of every public bar are in venue_daily; the list shows the verified ones.
     await env.DB.batch([
       env.DB.prepare(
-        "INSERT INTO metrics_daily (day, event, prop, n) VALUES (?1, 'venue_viewed', ?2, 4), (?3, 'venue_viewed', ?2, 9), (?1, 'venue_viewed', '-', 7)",
-      ).bind(day, `venue:${VESTA}`, old),
+        "INSERT INTO venue_daily (day, venue_key, cell, views) VALUES (?1, ?2, ?4, 4), (?3, ?2, ?4, 9), (?1, ?5, ?4, 7)",
+      ).bind(day, VESTA, old, CELL, BISTROT),
     ]);
     const response = await call("verified", await accessJwt());
     expect(response.status).toBe(200);
@@ -372,31 +375,46 @@ describe("D1 cost (MD-05)", () => {
   });
 });
 
-describe("bar page openings (MD-11)", () => {
+describe("bar page openings (MD-11, SPEC 1.21)", () => {
   const viewed = async () =>
     (
       await env.DB.prepare(
         "SELECT prop, n FROM metrics_daily WHERE event = 'venue_viewed' ORDER BY prop",
       ).all<{ prop: string; n: number }>()
     ).results;
+  const perBar = async () =>
+    (
+      await env.DB.prepare("SELECT venue_key, views FROM venue_daily ORDER BY venue_key").all<{
+        venue_key: string;
+        views: number;
+      }>()
+    ).results;
 
-  it("counts the key of a verified bar, and a plain view for any other key", async () => {
+  it("counts the opening of any public bar in venue_daily, never its key in metrics_daily", async () => {
     await activate({});
     const response = await beacon([
-      { e: "venue_viewed", p: { venue: VESTA } },
-      { e: "venue_viewed", p: { venue: BISTROT } }, // not verified: a plain view
+      { e: "venue_viewed", p: { venue: VESTA, cell: CELL } },
+      { e: "venue_viewed", p: { venue: BISTROT, cell: CELL } }, // not verified: counted all the same
       { e: "venue_viewed" },
     ]);
     expect(response.status).toBe(204);
-    expect(await viewed()).toEqual([
-      { prop: "-", n: 2 },
-      { prop: `venue:${VESTA}`, n: 1 },
+    expect(await viewed()).toEqual([{ prop: "-", n: 3 }]);
+    expect(await perBar()).toEqual([
+      { venue_key: VESTA, views: 1 },
+      { venue_key: BISTROT, views: 1 },
     ]);
     // The total of bar pages viewed is unchanged by the key (M5-03).
     const { results } = await env.DB.prepare(
       "SELECT day, event, prop, n FROM metrics_daily",
     ).all<MetricRow>();
     expect(summarizeMetrics(results)[0]?.viewed).toBe(3);
+  });
+
+  it("an app built before 1.21 sends a verified key without its cell: the admin's cell is used", async () => {
+    await activate({});
+    expect((await beacon([{ e: "venue_viewed", p: { venue: VESTA } }])).status).toBe(204);
+    expect((await beacon([{ e: "venue_viewed", p: { venue: BISTROT } }])).status).toBe(204);
+    expect(await perBar()).toEqual([{ venue_key: VESTA, views: 1 }]);
   });
 
   it("refuses a malformed key or a key on another event", async () => {
@@ -410,7 +428,7 @@ describe("bar page openings (MD-11)", () => {
     expect(await viewed()).toEqual([]);
   });
 
-  it("a verified bar hidden or no longer approved counts as a plain view, like its page shows it", async () => {
+  it("a bar hidden or no longer approved is not counted, like its page shows it", async () => {
     const approved = await userBar("approved");
     await activate({});
     await activate({ venue: approved });
@@ -421,16 +439,18 @@ describe("bar page openings (MD-11)", () => {
       env.DB.prepare("UPDATE venues_user SET status = 'removed'"),
     ]);
     const response = await beacon([
-      { e: "venue_viewed", p: { venue: VESTA } },
-      { e: "venue_viewed", p: { venue: approved } },
+      { e: "venue_viewed", p: { venue: VESTA, cell: CELL } },
+      { e: "venue_viewed", p: { venue: approved, cell: CELL } },
     ]);
     expect(response.status).toBe(204);
     expect(await viewed()).toEqual([{ prop: "-", n: 2 }]);
+    expect(await perBar()).toEqual([]);
   });
 
-  it("an invented key never reaches metrics_daily", async () => {
-    await beacon([{ e: "venue_viewed", p: { venue: "n999999999" } }]);
+  it("an invented key never reaches venue_daily or metrics_daily", async () => {
+    await beacon([{ e: "venue_viewed", p: { venue: "n999999999", cell: CELL } }]);
     expect(await viewed()).toEqual([{ prop: "-", n: 1 }]);
+    expect(await perBar()).toEqual([]);
   });
 });
 

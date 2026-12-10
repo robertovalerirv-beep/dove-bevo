@@ -64,6 +64,33 @@ export interface VerifiedList {
   views: [string, string, number][];
 }
 
+/** Interest in a bar over a period (SPEC 1.21, ADR 0054): openings, of which from search and from a link, and «Indicazioni». */
+export type Interest = [views: number, directions: number, fromSearch: number, fromLink: number];
+
+/** `GET /api/admin/interest?days=30|90`: the public bars most opened in the period. */
+export interface InterestList {
+  /** First day counted. */
+  since: string;
+  /** [bar key, cell, ...interest], most opened first. */
+  rows: [string, string, ...Interest][];
+  /** Keys among `rows` with at least one active price. */
+  priced: string[];
+}
+
+/** `GET /api/admin/venue/:key`: what the report of one bar needs beyond the public cell data. */
+export interface VenueReport {
+  /** [month "YYYY-MM", ...interest], the last 12 months, newest first; months without data left out. */
+  months: [string, ...Interest][];
+  /** The last 30 days and the 30 before them. */
+  last30: Interest;
+  previous30: Interest;
+  /** First day with data for this bar, null when none. */
+  first: string | null;
+  /** Prices entered for this bar since the start (price_obs), and in the last 90 days. */
+  entered: number;
+  entered90: number;
+}
+
 /**
  * `GET /api/admin/coverage` (ADR 0022): public bars with at least one active price, per city.
  * City names and totals are not here: the client joins them with places.json by OSM id.

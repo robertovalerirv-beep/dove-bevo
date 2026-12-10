@@ -64,10 +64,15 @@ export function AdminPage() {
   const [version, setVersion] = useState(0);
   // The coverage dashboard is its own chunk, fetched once the page is ready (ADR 0022).
   const [Coverage, setCoverage] = useState<ComponentType | null>(null);
+  // «Locali da agganciare» (SPEC 1.21): a chunk of its own too.
+  const [Interest, setInterest] = useState<ComponentType | null>(null);
   useEffect(() => {
     if (state !== "ready") return;
     void import("./Coverage").then((m) => {
       setCoverage(() => m.CoverageSection);
+    });
+    void import("./Interest").then((m) => {
+      setInterest(() => m.InterestSection);
     });
   }, [state]);
 
@@ -119,6 +124,7 @@ export function AdminPage() {
       {state === "ready" && data && (
         <>
           {Coverage && <Coverage />}
+          {Interest && <Interest />}
           <MetricsSection />
           <Todo
             counts={[

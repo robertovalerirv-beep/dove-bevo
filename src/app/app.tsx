@@ -130,6 +130,8 @@ export function App({ loadMap }: Props) {
   const toastRegion = useMemo(() => floating("toast-region", "status"), []);
   const toastTimer = useRef<HoldableTimer | null>(null);
   const flewToBar = useRef(false);
+  // The visit started on a bar's address (Google, a shared link): its first opening is "from a link".
+  const landedOnBar = useRef(parseRoute().name === "bar");
   // The drinks the map is filtered on («Scegli cosa bere»): in catalog order, never empty, kept for the visit.
   const [drinks, setDrinks] = useState<string[]>([DEFAULT_DRINK]);
   const [venues, setVenues] = useState<Map<string, Venue>>(new Map());
@@ -204,6 +206,9 @@ export function App({ loadMap }: Props) {
   useEffect(() => {
     const onPop = () => {
       setRoute(parseRoute());
+      // Leaving a bar page that never loaded must not lend its origin to the next one (SPEC 1.21).
+      flewToBar.current = false;
+      landedOnBar.current = false;
     };
     addEventListener("popstate", onPop);
     return () => {
@@ -213,6 +218,7 @@ export function App({ loadMap }: Props) {
 
   function navigate(path: string) {
     history.pushState({ inApp: true }, "", path);
+    landedOnBar.current = false; // a page opened inside the visit is not a link from outside
     setSheet(null);
     setRoute(parseRoute());
   }
@@ -384,6 +390,8 @@ export function App({ loadMap }: Props) {
       history.back();
       return;
     }
+    flewToBar.current = false;
+    landedOnBar.current = false;
     history.replaceState(null, "", "/");
     setRoute(parseRoute());
   }
@@ -1065,9 +1073,11 @@ export function App({ loadMap }: Props) {
           onVenue={(v) => {
             if (!viewedBars.current.has(v.key)) {
               viewedBars.current.add(v.key);
-              // The key only for a verified bar: its manager sees the openings (SPEC 12, D-34).
-              track("venue_viewed", v.verified ? { venue: v.key } : undefined);
+              // Every public bar, counted for the admin with where the page came from (SPEC 1.21).
+              const from = flewToBar.current ? "search" : landedOnBar.current ? "link" : undefined;
+              track("venue_viewed", { venue: v.key, cell: v.cell, ...(from ? { from } : {}) });
             }
+            landedOnBar.current = false;
             // A search already flew to the bar (zoom 17): the page must not move the map again.
             if (flewToBar.current) flewToBar.current = false;
             else if (!view || view.zoom < MIN_ZOOM_CELLS) moveTo(v.lat, v.lon, 16);

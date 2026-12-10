@@ -46,7 +46,7 @@ Sviluppatore senior full-stack e security engineer. Priorità, in ordine: vincol
 - **Il font predefinito del container non è quello della CI**: nel container di sessione `sans-serif` è Inter, e a 320 px le attribuzioni vanno a capo e due test mobile (`Tutti reveals…`, `app map actions reclaim the footer…`) falliscono, anche sul commit precedente. Prima di dichiarare «preesistente» o «ambiente», misura; poi lancia `verify` e il push con Liberation Sans davanti a `sans-serif`, `Roboto`, `Segoe UI` e `BlinkMacSystemFont` (nelle sessioni cloud lo scrive l'hook `SessionStart` in `~/.config/fontconfig/fonts.conf`; altrove `FONTCONFIG_FILE` su un file con le stesse regole) (dettagli in `docs/PROGRESS.md`, voce del 01/12/2026). Mai `--no-verify`.
 
 ## Feature list
-**IMPORTANT: in `docs/feature_list.json` puoi cambiare solo `passes`. Vietato togliere o modificare funzionalità, descrizioni o verifiche, e vietato indebolire un test per farlo passare.** La CI confronta il file con il tag `spec-approved-17`.
+**IMPORTANT: in `docs/feature_list.json` puoi cambiare solo `passes`. Vietato togliere o modificare funzionalità, descrizioni o verifiche, e vietato indebolire un test per farlo passare.** La CI confronta il file con il tag `spec-approved-18`.
 
 ## Comandi
 - `./init.sh` · `./init.sh --stop`

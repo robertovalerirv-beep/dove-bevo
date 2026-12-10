@@ -259,7 +259,7 @@ export const en: Dict = {
           paragraphs: [
             "When you search for a bar, the text you type stays on your phone: only the first 2 or 3 characters of a word reach the network, to download the right list, never your location.",
             "We count anonymously how many visits there are and how many prices are logged and confirmed. These are numbers per day, with no link to people.",
-            "For sponsored venues we also count how many times their page is opened, day by day: it is only a number, with no link to whoever opened it.",
+            "For every venue we also count how many times its page is opened, how many of those openings come from the name search or from a link, and how many times “Directions” is tapped, day by day: these are only numbers, with no link to whoever opened the page. They let us show managers how much interest there is in their venue.",
           ],
         },
         {

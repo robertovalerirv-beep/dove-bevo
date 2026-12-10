@@ -438,6 +438,19 @@ export async function claimOnce(db: D1Database, key: string, day: string): Promi
 export const claimStatement = (db: D1Database, key: string, day: string): D1PreparedStatement =>
   db.prepare("INSERT OR IGNORE INTO dedup (k, day) VALUES (?1, ?2)").bind(key, day);
 
+/** Several one-time keys in one batch: for each, true when it is new (stored now). */
+export async function claimMany(db: D1Database, keys: string[], day: string): Promise<boolean[]> {
+  if (keys.length === 0) return [];
+  const results = await db.batch(keys.map((key) => claimStatement(db, key, day)));
+  return results.map((r) => r.meta.changes === 1);
+}
+
+/** Gives back claims taken by `claimMany` when the write they guarded failed, so a retry counts. */
+export async function releaseClaims(db: D1Database, keys: string[]): Promise<void> {
+  if (keys.length === 0) return;
+  await db.batch(keys.map((key) => db.prepare("DELETE FROM dedup WHERE k = ?").bind(key)));
+}
+
 /** Atomically adds `amount` to a daily counter if it stays within `limit`. */
 export async function addToCounter(
   db: D1Database,
@@ -988,36 +1001,141 @@ export async function listVerified(
   }));
 }
 
-/** Bar page openings of the verified bars since a day (SPEC 12): [key, day, n], newest first. */
+/** Bar page openings of the verified bars since a day (SPEC 12, 1.21): [key, day, n], newest first. */
 export async function listVerifiedViews(
   db: D1Database,
   since: string,
 ): Promise<[string, string, number][]> {
   const { results } = await db
     .prepare(
-      `SELECT day, prop, n FROM metrics_daily
-       WHERE day >= ?1 AND event = 'venue_viewed' AND prop LIKE 'venue:%' ORDER BY day DESC, prop`,
+      `SELECT d.venue_key, d.day, d.views FROM venue_daily d
+       JOIN venues_verified v ON v.venue_key = d.venue_key
+       WHERE d.day >= ?1 AND d.views > 0 ORDER BY d.day DESC, d.venue_key`,
     )
     .bind(since)
-    .all<{ day: string; prop: string; n: number }>();
-  return results.map((r) => [r.prop.slice("venue:".length), r.day, r.n]);
+    .all<{ venue_key: string; day: string; views: number }>();
+  return results.map((r) => [r.venue_key, r.day, r.views]);
 }
 
+/** One bar's share of a beacon, already checked (public bar, first time today for this address). */
+export interface InterestAdd {
+  key: string;
+  cell: string;
+  views: number;
+  directions: number;
+  search: number;
+  link: number;
+}
+
+/** Adds to today's row of each bar in venue_daily (SPEC 1.21): sums only, no identifier. */
+export async function addInterest(db: D1Database, day: string, rows: InterestAdd[]): Promise<void> {
+  if (rows.length === 0) return;
+  await db.batch(
+    rows.map((r) =>
+      db
+        .prepare(
+          `INSERT INTO venue_daily (day, venue_key, cell, views, directions, from_search, from_link)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+           ON CONFLICT (day, venue_key) DO UPDATE SET views = views + ?4,
+             directions = directions + ?5, from_search = from_search + ?6, from_link = from_link + ?7`,
+        )
+        .bind(day, r.key, r.cell, r.views, r.directions, r.search, r.link),
+    ),
+  );
+}
+
+/** Nightly cleanup of venue_daily (SPEC 1.21): only the rows from `before` on stay. */
+export async function purgeOldInterest(db: D1Database, before: string): Promise<void> {
+  await db.prepare("DELETE FROM venue_daily WHERE day < ?1").bind(before).run();
+}
+
+/** The bar `d.venue_key` is public now: not hidden, and a user bar only while approved (as isPublicBar). */
+const DAILY_IS_PUBLIC = `NOT EXISTS (SELECT 1 FROM venues_hidden h WHERE h.venue_key = d.venue_key)
+  AND (d.venue_key NOT LIKE 'u%' OR EXISTS (SELECT 1 FROM venues_user u
+    WHERE u.id = CAST(substr(d.venue_key, 2) AS INTEGER) AND u.status = 'approved'))`;
+
 /**
- * Which of these keys are verified public bars: the only keys a bar page opening may carry (MD-11).
- * Public as everywhere else (isPublicBar): not hidden, and a user bar only while approved.
+ * The public bars most opened since a day (ADR 0054), and which of them have an active price. Two reads
+ * of small tables in one batch: a range of venue_daily by its primary key, then the prices of those bars.
  */
-export async function verifiedAmong(db: D1Database, keys: string[]): Promise<Set<string>> {
-  if (keys.length === 0) return new Set();
+export async function listInterest(
+  db: D1Database,
+  since: string,
+  limit: number,
+): Promise<{ rows: [string, string, number, number, number, number][]; priced: string[] }> {
+  const [sums, priced] = await db.batch([
+    db
+      .prepare(
+        `SELECT d.venue_key AS k, max(d.cell) AS c, sum(d.views) AS v, sum(d.directions) AS i,
+           sum(d.from_search) AS s, sum(d.from_link) AS l
+         FROM venue_daily d WHERE d.day >= ?1 AND ${DAILY_IS_PUBLIC}
+         GROUP BY d.venue_key ORDER BY v DESC, i DESC, k LIMIT ?2`,
+      )
+      .bind(since, limit),
+    db
+      .prepare(
+        `SELECT DISTINCT p.venue_key AS k FROM prices_current p
+         WHERE p.status = 'active' AND p.venue_key IN (
+           SELECT d.venue_key FROM venue_daily d WHERE d.day >= ?1 AND ${DAILY_IS_PUBLIC})`,
+      )
+      .bind(since),
+  ]);
+  type Sum = { k: string; c: string; v: number; i: number; s: number; l: number };
+  const rows = ((sums?.results ?? []) as Sum[]).map(
+    (r): [string, string, number, number, number, number] => [r.k, r.c, r.v, r.i, r.s, r.l],
+  );
+  const shown = new Set(rows.map((r) => r[0]));
+  return {
+    rows,
+    priced: ((priced?.results ?? []) as { k: string }[])
+      .map((r) => r.k)
+      .filter((k) => shown.has(k)),
+  };
+}
+
+/** What the admin report of one bar reads from D1 (ADR 0054): its daily interest and its contributions. */
+export async function getVenueReportRows(
+  db: D1Database,
+  key: string,
+  since: string,
+  entered90Since: string,
+) {
+  const [days, entered] = await db.batch([
+    db
+      .prepare(
+        `SELECT day, views, directions, from_search, from_link FROM venue_daily
+         WHERE venue_key = ?1 AND day >= ?2 ORDER BY day DESC`,
+      )
+      .bind(key, since),
+    db
+      .prepare(
+        `SELECT count(*) AS n, sum(observed_on >= ?2) AS n90 FROM price_obs WHERE venue_key = ?1`,
+      )
+      .bind(key, entered90Since),
+  ]);
+  const counts = (entered?.results[0] ?? {}) as { n?: number; n90?: number | null };
+  return {
+    days: (days?.results ?? []) as {
+      day: string;
+      views: number;
+      directions: number;
+      from_search: number;
+      from_link: number;
+    }[],
+    entered: counts.n ?? 0,
+    entered90: counts.n90 ?? 0,
+  };
+}
+
+/** Cells of the verified public bars among these keys: an old app sends the key of a verified bar without its cell. */
+export async function verifiedCells(db: D1Database, keys: string[]): Promise<Map<string, string>> {
+  if (keys.length === 0) return new Map();
   const { results } = await db
     .prepare(
-      `SELECT v.venue_key FROM venues_verified v
-       WHERE v.venue_key IN (SELECT value FROM json_each(?1))
-         AND NOT EXISTS (SELECT 1 FROM venues_hidden h WHERE h.venue_key = v.venue_key)
-         AND (v.venue_key NOT LIKE 'u%' OR EXISTS (SELECT 1 FROM venues_user u
-           WHERE u.id = CAST(substr(v.venue_key, 2) AS INTEGER) AND u.status = 'approved'))`,
+      `SELECT v.venue_key, v.cell FROM venues_verified v
+       WHERE v.venue_key IN (SELECT value FROM json_each(?1))`,
     )
     .bind(JSON.stringify(keys))
-    .all<{ venue_key: string }>();
-  return new Set(results.map((r) => r.venue_key));
+    .all<{ venue_key: string; cell: string }>();
+  return new Map(results.map((r) => [r.venue_key, r.cell]));
 }

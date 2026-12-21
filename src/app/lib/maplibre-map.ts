@@ -1,6 +1,6 @@
 // MapLibre wrapper (SPEC 4, 7.1). Loaded with a dynamic import in parallel with the shell.
 // The worker is served by us (no blob: workers, CSP worker-src 'self').
-import { Map as MapLibre, setWorkerUrl, type GeoJSONSource } from "maplibre-gl";
+import { Map as MapLibre, Marker, setWorkerUrl, type GeoJSONSource } from "maplibre-gl";
 import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
@@ -247,7 +247,9 @@ export class VenueMap {
     this.map.touchZoomRotate.disableRotation();
     for (const type of ["dragstart", "zoomstart"] as const) {
       this.map.on(type, (e) => {
-        if (e.originalEvent) this.taken = true; // a gesture, not our own flight
+        if (!e.originalEvent) return; // our own flight, not a gesture
+        this.taken = true;
+        this.showPlace(null); // the person explores: the searched name has done its job
       });
     }
     this.ready = new Promise((resolve) => {
@@ -605,10 +607,19 @@ export class VenueMap {
   private moveId = 0;
   private taken = false;
 
-  moveTo(lat: number, lon: number, zoom: number) {
-    const target = { center: [lon, lat] as [number, number], zoom };
+  /**
+   * Flies to a point. `offsetY` puts it that many pixels below (or above, if negative) the middle of
+   * the map: the middle of the part a sheet or the overlays leave free, so what was searched is seen.
+   */
+  moveTo(lat: number, lon: number, zoom: number, offsetY = 0, label?: string) {
+    this.showPlace(label === undefined ? null : { lat, lon, name: label });
+    const target = {
+      center: [lon, lat] as [number, number],
+      zoom,
+      offset: [0, offsetY] as [number, number],
+    };
     if (reducedMotion()) {
-      this.map.jumpTo(target);
+      this.map.easeTo({ ...target, duration: 0 });
       return;
     }
     const id = ++this.moveId;
@@ -619,12 +630,32 @@ export class VenueMap {
     // person took the map in the meantime, it jumps there.
     window.setTimeout(() => {
       if (id !== this.moveId || this.taken) return;
-      const c = this.map.getCenter();
+      const canvas = this.map.getCanvas();
+      const at = this.map.project([lon, lat]);
       const there =
         Math.abs(this.map.getZoom() - zoom) < 0.3 &&
-        Math.abs(c.lat - lat) < 0.01 &&
-        Math.abs(c.lng - lon) < 0.01;
-      if (!there) this.map.jumpTo(target);
+        Math.abs(at.x - canvas.clientWidth / 2) < 24 &&
+        Math.abs(at.y - (canvas.clientHeight / 2 + offsetY)) < 24;
+      if (!there) this.map.easeTo({ ...target, duration: 0 });
     }, 2500);
+  }
+
+  private placeLabel: Marker | null = null;
+
+  /**
+   * The name of a searched city written where the map landed, so the word searched is in the middle
+   * of what is seen (SPEC 7.6). Text only, not focusable, gone at the first gesture or the next move.
+   */
+  private showPlace(place: { lat: number; lon: number; name: string } | null) {
+    this.placeLabel?.remove();
+    this.placeLabel = null;
+    if (!place) return;
+    const element = document.createElement("span");
+    element.className = "map__place";
+    element.dataset.testid = "searched-place";
+    element.textContent = place.name;
+    this.placeLabel = new Marker({ element, anchor: "center" })
+      .setLngLat([place.lon, place.lat])
+      .addTo(this.map);
   }
 }

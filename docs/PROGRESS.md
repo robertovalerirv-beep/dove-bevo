@@ -33,6 +33,24 @@ Non stanno in SPEC né negli ADR: chi tocca queste parti li legga prima.
 
 ---
 
+## 2026-12-21 · Ricerca: ciò che si cerca finisce al centro di ciò che si vede (ramo `claude/project-thread-0ewhe3`, ADR 0055)
+
+**Richiesta di Roberto:** un amico trova la ricerca poco fluida (foto: locale tolto dall'admin scelto dalla ricerca, mappa vuota, titolo «Questo locale non…» troncato, nessuna via d'uscita); cercando Milano la città non sembra al centro. Scelto il «Pacchetto A» (nessun cambio di SPEC); il pacchetto B (errori di battitura, locali tolti esclusi prima del tocco) va nella SPEC 1.22, da approvare.
+
+**Fatto**
+- Bar scelto dalla ricerca o aperto da un link con la mappa lontana: al centro della striscia di mappa libera sopra la scheda, rimirato per 3 s mentre la scheda cresce (`src/app/lib/free-area.ts`, `flyTo` con `offset`). Prima finiva sotto la scheda (y = 422 contro un bordo a 117).
+- Città: al centro della parte libera, con il nome scritto in una pillola (`Marker`, solo testo) che sparisce al primo gesto.
+- Locale tolto: titolo «Non c'è più», pulsante «Cerca un altro locale» che riapre la ricerca con il testo di prima; il locale non torna tra i risultati nella visita.
+- Distanza nei risultati dei bar, solo con la posizione già concessa.
+- Nuovi hash di `app.tsx` e `maplibre-map.ts` nel contratto delle app.
+
+**Prove**
+- `tests/e2e/search-centre.spec.ts` (6 test) verde su Chromium; sul codice di prima il test del bar fallisce (y 422, atteso < 117).
+- `npm run lint`, `npm run typecheck`, `npm run test` (922 test) verdi; test delle app mobile verdi con Liberation Sans.
+- WebKit non si può scaricare in questo container (rete): lo esegue la CI.
+
+**Da verificare a mano:** su iPhone, cercare «Milano» (nome scritto al centro) e un locale con prezzi (pin sopra la scheda).
+
 ## 2026-12-10 · MI-01…MI-04 chiuse con i test che mancavano (ramo `claude/festive-feynman-tgg9i9`, dopo la PR #462)
 
 **Richiesta di Roberto:** chiudere MI-01…MI-04 con i test.

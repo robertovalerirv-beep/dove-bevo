@@ -1,6 +1,6 @@
 # 0055 · Ciò che si cerca finisce al centro di ciò che si vede
 
-- **Stato:** decisa da Roberto il 21/12/2026 in chat («Pacchetto A», poi «procedi») · **Data:** 2026-12-21 · nessuna nuova versione della SPEC: la scelta di un risultato fa ancora ciò che dice 7.6 (città a zoom 14, bar a zoom 17 con la scheda aperta) e la verifica di M4-14 resta vera. Non cambia schema, API, D1, scritture, `docs/feature_list.json`.
+- **Stato:** decisa da Roberto il 21/12/2026 in chat («Pacchetto A», poi «procedi») · **Data:** 2026-12-21 · SPEC 1.22: la scelta di un risultato fa ancora ciò che dice 7.6 (città a zoom 14, bar a zoom 17 con la scheda aperta) e la verifica di M4-14 resta vera. Non cambia schema, API, D1, scritture, `docs/feature_list.json`.
 
 ## Contesto
 Un amico di Roberto ha trovato la ricerca «non fluida» (foto del 21/12): ha scelto un locale per nome, l'admin l'aveva tolto dalla mappa, e si è trovato su una mappa vuota con un titolo troncato («Questo locale non…») e nessun modo di tornare indietro. Roberto aggiunge che, cercando Milano, la città non sembra al centro: vuole che la parola cercata, città o bar, sia sempre al centro della pagina.
@@ -9,10 +9,10 @@ Misure a 390×844: la mappa va da 54 a 790 px, il suo centro è a 422 px. La sch
 
 ## Decisione
 1. **Bar scelto dalla ricerca:** la mappa vola subito verso il bar (come prima) e, quando la scheda sa che il bar c'è, lo rimira mettendolo al centro della striscia di mappa libera tra i controlli in alto e la scheda (`flyTo` con `offset`, `src/app/lib/free-area.ts`). La scheda cresce quando arrivano i prezzi: per 3 s ogni nuova altezza rimira. Se la striscia è più bassa di 48 px il bar sta subito sopra la scheda. Anche da un link (mappa ancora lontana) il bar va sopra la scheda.
-2. **Città scelta:** va al centro della parte libera (sotto lingua ed Elenco, sopra le attribuzioni) e il suo nome è scritto lì, in una pillola come le altre della mappa (`Marker` di MapLibre, solo testo, non focalizzabile, `pointer-events: none`). Sparisce al primo gesto sulla mappa o al movimento successivo.
+2. **Città scelta:** resta al centro della mappa, come prima (lì «Aggiungi prezzo» cerca i bar più vicini, M2-07; la parte libera sotto i controlli sposterebbe il centro di circa 15 px e cambierebbe i bar proposti), e il suo nome è scritto lì, in una pillola come le altre della mappa (`Marker` di MapLibre, solo testo, non focalizzabile, `pointer-events: none`). Sparisce al primo gesto sulla mappa o al movimento successivo.
 3. **Locale tolto:** titolo corto «Non c'è più» (si legge intero a 390 px), sotto la frase di sempre e il pulsante «Cerca un altro locale», che riapre la ricerca con il testo già scritto se si veniva da lì. Per il resto della visita quel locale non compare più tra i risultati (in memoria, nessun dato salvato).
 4. **Distanza nei risultati dei bar**, solo se la posizione è già concessa: calcolata sul dispositivo, nessuna richiesta in più (14).
-5. Gli altri spostamenti (Vicino a me, Vista iniziale delle app, `?at=`) non cambiano: l'offset vale solo per ciò che si è cercato.
+5. Gli altri spostamenti (Vicino a me, Vista iniziale delle app, `?at=`) non cambiano: l'offset vale solo per il bar sopra la sua scheda.
 
 ## Alternative scartate
 - **`padding` della camera di MapLibre:** resta sulla mappa dopo il volo e sposta ogni movimento successivo; `offset` vale per un volo solo.

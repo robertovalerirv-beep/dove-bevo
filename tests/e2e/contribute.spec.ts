@@ -723,8 +723,10 @@ test.describe("after Salva on a small screen", () => {
     const name = page.getByRole("dialog").getByRole("heading", { level: 2 });
     await expect(name).toBeFocused();
     await expect(page.locator(".toast")).toHaveCount(0);
+    // The sheet may still be drawing when the focus lands: measure once it is on the screen.
+    await expect(name).toBeInViewport();
+    await expect.poll(async () => (await name.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0);
     const box = await name.boundingBox();
-    expect(box?.y ?? -1).toBeGreaterThanOrEqual(0);
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(568);
     await page.screenshot({ path: info.outputPath("dopo-salva-320.png") });
   });

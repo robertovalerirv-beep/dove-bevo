@@ -618,8 +618,14 @@ export class VenueMap {
       zoom,
       offset: [0, offsetY] as [number, number],
     };
+    // Without an offset, jumpTo as before 1.22: the app tests run with reduced motion and must see the
+    // same synchronous jump they always saw. easeTo is needed only to honour an offset.
+    const jump = () => {
+      if (offsetY === 0) this.map.jumpTo({ center: target.center, zoom });
+      else this.map.easeTo({ ...target, duration: 0 });
+    };
     if (reducedMotion()) {
-      this.map.easeTo({ ...target, duration: 0 });
+      jump();
       return;
     }
     const id = ++this.moveId;
@@ -636,7 +642,7 @@ export class VenueMap {
         Math.abs(this.map.getZoom() - zoom) < 0.3 &&
         Math.abs(at.x - canvas.clientWidth / 2) < 24 &&
         Math.abs(at.y - (canvas.clientHeight / 2 + offsetY)) < 24;
-      if (!there) this.map.easeTo({ ...target, duration: 0 });
+      if (!there) jump();
     }, 2500);
   }
 

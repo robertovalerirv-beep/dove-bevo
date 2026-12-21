@@ -441,6 +441,13 @@
   color: var(--ink);
   box-shadow: var(--shadow-sheet);
 }
+/* The search opens from the top (SPEC 1.23): field first, results growing downward, the rest scrolled to. */
+.sheet--top {
+  margin: 0 auto auto;
+  border-top: 0;
+  border-bottom: var(--border-strong) solid var(--ink);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
 .sheet::backdrop {
   background: var(--color-backdrop);
 }

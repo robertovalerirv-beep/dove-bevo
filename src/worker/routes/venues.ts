@@ -44,10 +44,11 @@ const daysAgo = (day: string, n: number) =>
 
 export const venues = new Hono<AppEnv>();
 
-// GET /api/venues/approved — the user bars the admin approved, for the name search (ADR 0025).
-// Names and positions only, the same data the cell reads already publish; one small read per visit.
+// GET /api/venues/approved — the user bars the admin approved, for the name search (ADR 0025), and
+// the keys of the bars the admin hid, which the search drops (SPEC 1.24, ADR 0056). Names, positions
+// and keys only, the same data the cell reads already publish; one small batch per visit.
 venues.get("/approved", async (c) =>
-  c.json({ v: await listApprovedVenues(c.env.DB) }, 200, { "Cache-Control": "public, max-age=60" }),
+  c.json(await listApprovedVenues(c.env.DB), 200, { "Cache-Control": "public, max-age=60" }),
 );
 
 // GET /api/venues/:key/prices — current prices and short history (D-26).

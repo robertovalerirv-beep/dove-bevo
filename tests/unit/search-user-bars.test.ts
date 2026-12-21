@@ -62,3 +62,17 @@ describe("approved user bars in the name search", () => {
     expect((await search("namasce")).map((h) => h[0])).toEqual(["u7"]);
   });
 });
+
+describe("bars the admin hid (SPEC 1.24, ADR 0056)", () => {
+  it("come with the same list, once per visit", async () => {
+    approved = () => json({ v: [], h: ["n13001337602"] });
+    const { loadHiddenBars, loadUserBars } = await import("../../src/app/lib/user-bars");
+    expect([...(await loadHiddenBars())]).toEqual(["n13001337602"]);
+    await loadUserBars();
+    expect(calls).toEqual(["/api/venues/approved"]);
+  });
+  it("an answer without `h` (an older Worker) hides nothing", async () => {
+    const { loadHiddenBars } = await import("../../src/app/lib/user-bars");
+    expect((await loadHiddenBars()).size).toBe(0);
+  });
+});

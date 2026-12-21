@@ -5,7 +5,7 @@ import { it } from "../i18n/lang";
 import { loadPlaces, type Venue } from "../lib/data";
 import { formatDate, formatDistance, formatPrice } from "../lib/format";
 import { searchBars, type Hit } from "../lib/search";
-import { leadWord, MIN_CHARS } from "../lib/search-match";
+import { leadWord, MIN_CHARS, nearPrefix } from "../lib/search-match";
 import { LegalLinks } from "./LegalLinks";
 import { Sheet } from "./Sheet";
 
@@ -42,17 +42,22 @@ interface Props {
 const MAX_PLACES = 8;
 const MAX_TOTAL = 8;
 
-/** Prefix matches first, then substring matches (SPEC 7.6); input order is kept within each group. */
+/**
+ * Prefix matches first, then substring matches (SPEC 7.6), then names one letter off from the 3rd
+ * letter on (SPEC 1.24, «miano» → Milano); input order is kept within each group.
+ */
 function matchPlaces(places: Place[], query: string): Place[] {
   if (!query) return [];
   const prefix: Place[] = [];
   const inner: Place[] = [];
+  const near: Place[] = [];
   for (const place of places) {
     const key = searchKey(place[1]);
     if (key.startsWith(query)) prefix.push(place);
     else if (key.includes(query)) inner.push(place);
+    else if (nearPrefix(query, key)) near.push(place);
   }
-  return [...prefix, ...inner].slice(0, MAX_PLACES);
+  return [...prefix, ...inner, ...near].slice(0, MAX_PLACES);
 }
 
 /** The part of a name the typed words match, in `<mark>` (also bold: never colour alone). */

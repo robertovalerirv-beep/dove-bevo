@@ -124,7 +124,8 @@ test("a bar the admin hid is no dead end: back to the search, and it is not offe
   await gone.getByRole("button", { name: "Cerca un altro locale" }).click();
   await expect(box(page)).toHaveValue("campar");
   await expect(box(page)).toBeFocused();
-  await expect(page.getByText("Non trovo questo locale").first()).toBeVisible();
+  // SPEC 1.24: «campar» is one letter off «Camar…», so a near name is offered instead of «Non trovo».
+  await expect(options(page).filter({ hasText: "Camarillo Brillo" })).toBeVisible();
   await expect(options(page).filter({ hasText: "Camparino in Galleria" })).toHaveCount(0);
 });
 

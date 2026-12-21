@@ -108,6 +108,8 @@ export const en: Dict = {
       n === 0 ? "No confirmations" : n === 1 ? "1 confirmation" : `${String(n)} confirmations`,
     happyHour: "HH",
     notFound: "This place is no longer on the map.",
+    goneTitle: "Gone",
+    searchAgain: "Search for another place",
     loading: "Loading the bar…",
     pricesError: "Can't load the prices. Check your connection.",
     stale: (ago) => `Seen ${ago}. Been there? Confirm it.`,

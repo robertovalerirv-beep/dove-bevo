@@ -1039,6 +1039,19 @@
 }
 
 /* The list of the bars: an icon in the corner of the map, opposite the status (brand: ink border, light map pill) */
+/* The searched city, written where the map landed (SPEC 7.6): a pill like the others on the map. */
+.map__place {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-strong) solid var(--map-pill-border);
+  border-radius: var(--radius-pill);
+  background: var(--map-pill-bg);
+  box-shadow: var(--shadow-stampa);
+  color: var(--map-pill-text);
+  font-size: var(--size-subtitle);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+  pointer-events: none;
+}
 .map__list {
   position: absolute;
   top: var(--space-3);

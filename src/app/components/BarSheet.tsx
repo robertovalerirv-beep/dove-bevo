@@ -30,6 +30,8 @@ interface Props {
   /** The cell median of the row's drink and band, when known: why a price is in review (D-10). */
   median: (row: PriceRow) => number | null;
   onVenue: (venue: Venue) => void;
+  /** A bar that is gone is no dead end: a new search (with the text typed before, if any). */
+  onSearch?: () => void;
   onClose: () => void;
 }
 
@@ -181,6 +183,7 @@ export function BarSheet({
   tier,
   median,
   onVenue,
+  onSearch,
   onClose,
 }: Props) {
   const [venue, setVenue] = useState<Venue | null | undefined>(undefined);
@@ -231,8 +234,13 @@ export function BarSheet({
   }
   if (venue === null) {
     return (
-      <Sheet title={it.bar.notFound} onClose={onClose} step="missing">
+      <Sheet title={it.bar.goneTitle} onClose={onClose} step="missing">
         <p class="hint">{it.bar.notFound}</p>
+        {onSearch && (
+          <button type="button" class="btn btn--secondary" onClick={onSearch}>
+            {it.bar.searchAgain}
+          </button>
+        )}
       </Sheet>
     );
   }

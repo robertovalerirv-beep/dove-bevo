@@ -107,6 +107,9 @@ export const it = {
       n === 0 ? "Nessuna conferma" : n === 1 ? "1 conferma" : `${String(n)} conferme`,
     happyHour: "HH",
     notFound: "Questo locale non è più sulla mappa.",
+    /** Title of the page of a bar that is gone: short, read whole at 390 px. */
+    goneTitle: "Non c'è più",
+    searchAgain: "Cerca un altro locale",
     loading: "Carico il bar…",
     pricesError: "Non riesco a caricare i prezzi. Controlla la connessione.",
     stale: (ago: string) => `Visto ${ago}. Ci sei passato? Confermalo.`,

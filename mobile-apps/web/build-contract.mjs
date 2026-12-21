@@ -3,8 +3,8 @@ import ts from "typescript";
 /* global structuredClone */
 
 const PINS = {
-  app: "cc8e84705c3061be8328a6e50be5343952016914dffcb6fc4085966f8e283d71",
-  map: "6cf9a2d5b015865f9ec7c3b4e48da8e16f574edf061d2c5826a48ee04bd1027e",
+  app: "9516e002a0c17b382cd48f05bf8277341a67d5538db8cd141a53ab80856ba311",
+  map: "18dd7bb7a8686e98dbea4aec99df503a504054ea9484c5b7d761058c8937d901",
 };
 const normalized = (source) => source.replaceAll("\r\n", "\n");
 function pinned(source, name) {

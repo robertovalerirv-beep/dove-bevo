@@ -1,9 +1,9 @@
 import { useEffect, useId, useMemo, useState } from "preact/hooks";
 import type { Place } from "../../shared/api-types";
-import { searchKey, searchWords } from "../../shared/venue";
+import { distanceMeters, searchKey, searchWords } from "../../shared/venue";
 import { it } from "../i18n/lang";
 import { loadPlaces, type Venue } from "../lib/data";
-import { formatDate, formatPrice } from "../lib/format";
+import { formatDate, formatDistance, formatPrice } from "../lib/format";
 import { searchBars, type Hit } from "../lib/search";
 import { leadWord, MIN_CHARS } from "../lib/search-match";
 import { LegalLinks } from "./LegalLinks";
@@ -21,11 +21,18 @@ export interface Cheap {
 interface Props {
   /** Position if already granted, else the map centre: only used to order bars, never sent. */
   origin: { lat: number; lon: number } | null;
+  /** Position, only if already granted: each bar says how far it is (computed here, never sent). */
+  here?: { lat: number; lon: number } | null;
   cheapest: Cheap[];
   drink: string;
   hint?: string;
+  /** The text typed before, when the search is opened again (a bar that was gone). */
+  initialQuery?: string;
+  /** Bars found gone during this visit (hidden by the admin): not offered again. */
+  gone?: ReadonlySet<string>;
   onPlace: (place: Place) => void;
-  onBar: (hit: Hit) => void;
+  /** A bar chosen, with the text typed to find it. */
+  onBar: (hit: Hit, query: string) => void;
   onCheap: (venue: Venue) => void;
   /** «Non trovi il bar?» with the typed name already written. */
   onPropose: (name: string) => void;
@@ -69,16 +76,19 @@ type Option = { id: string; kind: "place"; place: Place } | { id: string; kind: 
 
 export function SearchSheet({
   origin,
+  here,
   cheapest,
   drink,
   hint,
+  initialQuery = "",
+  gone,
   onPlace,
   onBar,
   onCheap,
   onPropose,
   onClose,
 }: Props) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [places, setPlaces] = useState<Place[]>([]);
   const [placesFailed, setPlacesFailed] = useState(false);
   const [bars, setBars] = useState<Hit[]>([]);
@@ -106,7 +116,7 @@ export function SearchSheet({
     searchBars(query, origin)
       .then((found) => {
         if (!current) return;
-        setBars(found);
+        setBars(gone ? found.filter((h) => !gone.has(h[0])) : found);
         setBarsState("idle");
       })
       .catch(() => {
@@ -132,7 +142,7 @@ export function SearchSheet({
 
   function choose(option: Option) {
     if (option.kind === "place") onPlace(option.place);
-    else onBar(option.hit);
+    else onBar(option.hit, query.trim());
   }
 
   function onKeyDown(e: KeyboardEvent) {
@@ -238,7 +248,13 @@ export function SearchSheet({
                   <Highlight text={o.hit[1]} typed={typed} />
                 </span>
                 <span class="row__meta">
-                  {[it.search.kindBar, cityById.get(o.hit[4])].filter(Boolean).join(" · ")}
+                  {[
+                    it.search.kindBar,
+                    cityById.get(o.hit[4]),
+                    here && formatDistance(distanceMeters(here.lat, here.lon, o.hit[2], o.hit[3])),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
               </>
             )}

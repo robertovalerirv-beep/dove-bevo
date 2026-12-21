@@ -23,6 +23,7 @@ import { bestPrice, invalidateCell, loadCell, ServiceBusy, type Venue } from "./
 import { blockedHelp, locate, positionGranted } from "./lib/locate";
 import { postWithSession, SessionError } from "./lib/session";
 import { formatPrice, todayRome } from "./lib/format";
+import { freeOffset } from "./lib/free-area";
 import { installMode, promptInstall } from "./lib/install";
 import { currentTheme } from "./lib/theme";
 import { track } from "./lib/events";
@@ -32,6 +33,15 @@ import { holdableTimeout, type HoldableTimer } from "./lib/timer";
 import type { MapView, VenueMap } from "./lib/maplibre-map";
 
 /** The topmost open sheet: while a modal sheet is open, everything outside it is inert. */
+/**
+ * How a searched point is put on the screen: above the open bar page (`abovePage`), with the
+ * searched name written there (`label`).
+ */
+interface Aim {
+  abovePage: boolean;
+  label?: string;
+}
+
 function topLayer(): HTMLElement {
   const open = document.querySelectorAll<HTMLElement>("dialog.sheet[open]");
   return open[open.length - 1] ?? document.body;
@@ -106,6 +116,7 @@ export function App({ loadMap }: Props) {
   // A move asked before the map is ready (fast tap, slow network) is applied when it is.
   const [initialAt] = useState(parseAt);
   const pendingMove = useRef<[number, number, number] | null>(initialAt);
+  const pendingAim = useRef<Aim | undefined>(undefined);
   const [ready, setReady] = useState(false);
   const [pricesShown, setPricesShown] = useState<string[]>([]);
   const [marksShown, setMarksShown] = useState(0);
@@ -130,6 +141,14 @@ export function App({ loadMap }: Props) {
   const toastRegion = useMemo(() => floating("toast-region", "status"), []);
   const toastTimer = useRef<HoldableTimer | null>(null);
   const flewToBar = useRef(false);
+  // The text of the last search that opened a bar, and the bars found gone in this visit: a gone bar
+  // sends back to the search with that text, without it (SPEC 7.6).
+  const searchAgain = useRef("");
+  const goneBars = useRef(new Set<string>());
+  const reopenWith = useRef("");
+  useEffect(() => {
+    if (sheet !== "search") reopenWith.current = "";
+  }, [sheet]);
   // The visit started on a bar's address (Google, a shared link): its first opening is "from a link".
   const landedOnBar = useRef(parseRoute().name === "bar");
   // The drinks the map is filtered on («Scegli cosa bere»): in catalog order, never empty, kept for the visit.
@@ -181,7 +200,11 @@ export function App({ loadMap }: Props) {
         });
         setView(created.view());
         mapRef.current = created;
-        if (pendingMove.current) created.moveTo(...pendingMove.current);
+        if (pendingMove.current) {
+          const [lat, lon, zoom] = pendingMove.current;
+          const aim = pendingAim.current;
+          created.moveTo(lat, lon, zoom, aim?.abovePage ? freeOffset() : 0, aim?.label);
+        }
         pendingMove.current = null;
         setMap(created);
         setReady(true); // create() resolves once the style is in: the tiles may still be coming
@@ -766,13 +789,43 @@ export function App({ loadMap }: Props) {
     }
   }
 
-  function moveTo(lat: number, lon: number, zoom: number) {
+  /** With `aim` (what was searched) the point is put where it is seen, with its name if given. */
+  function moveTo(lat: number, lon: number, zoom: number, aim?: Aim) {
     const current = mapRef.current;
-    if (current) current.moveTo(lat, lon, zoom);
+    if (current) current.moveTo(lat, lon, zoom, aim?.abovePage ? freeOffset() : 0, aim?.label);
     else {
       pendingMove.current = [lat, lon, zoom];
+      pendingAim.current = aim;
       ensureMap();
     }
+  }
+
+  /**
+   * The bar page covers the lower part of the map: the bar goes in the middle of what is left. The
+   * page grows when its prices arrive, so for a moment each new size aims again.
+   */
+  function aimAbovePage(lat: number, lon: number, zoom: number) {
+    const sheets = document.querySelectorAll<HTMLElement>("dialog.sheet[open]");
+    const sheet = sheets[sheets.length - 1];
+    if (!sheet) {
+      moveTo(lat, lon, zoom);
+      return;
+    }
+    let top: number | null = null;
+    let timer = 0;
+    const observer = new ResizeObserver(() => {
+      const now = Math.round(sheet.getBoundingClientRect().top);
+      if (top !== null && Math.abs(now - top) < 8) return;
+      top = now;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        moveTo(lat, lon, zoom, { abovePage: true });
+      }, 120);
+    });
+    observer.observe(sheet);
+    window.setTimeout(() => {
+      observer.disconnect();
+    }, 3000);
   }
 
   async function nearMe() {
@@ -796,7 +849,7 @@ export function App({ loadMap }: Props) {
   function goToPlace(place: Place) {
     setSheet(null);
     setMessage(null);
-    moveTo(place[2], place[3], 14);
+    moveTo(place[2], place[3], 14, { abovePage: false, label: place[1] });
   }
 
   return (
@@ -1022,14 +1075,19 @@ export function App({ loadMap }: Props) {
       {sheet === "search" && SearchComponent && (
         <SearchComponent
           origin={position ?? (view ? { lat: view.lat, lon: view.lon } : null)}
+          here={position}
           cheapest={cheapest}
           drink={CATALOG.filter((d) => drinks.includes(d.code))
             .map((d) => it.drinks[d.code] ?? d.code)
             .join(", ")}
           hint={searchHint && it.map.position.deniedHelp[searchHint]}
           onPlace={goToPlace}
-          onBar={(hit) => {
-            // The static fragment knows the bar; the cell is where it lies (ADR 0024).
+          initialQuery={reopenWith.current}
+          gone={goneBars.current}
+          onBar={(hit, query) => {
+            searchAgain.current = query;
+            // The static fragment knows the bar; the cell is where it lies (ADR 0024). Once the
+            // page has the bar, it is aimed at again, above the page (onVenue).
             moveTo(hit[2], hit[3], 17);
             flewToBar.current = true;
             navigate(`/bar/${hit[0]}?c=${encodeGeohash(hit[2], hit[3], 5)}`);
@@ -1078,9 +1136,18 @@ export function App({ loadMap }: Props) {
               track("venue_viewed", { venue: v.key, cell: v.cell, ...(from ? { from } : {}) });
             }
             landedOnBar.current = false;
-            // A search already flew to the bar (zoom 17): the page must not move the map again.
-            if (flewToBar.current) flewToBar.current = false;
-            else if (!view || view.zoom < MIN_ZOOM_CELLS) moveTo(v.lat, v.lon, 16);
+            // From the search the map goes close (zoom 17, SPEC 7.6); from a link it shows the bar.
+            if (flewToBar.current) {
+              flewToBar.current = false;
+              aimAbovePage(v.lat, v.lon, 17);
+            } else if (!view || view.zoom < MIN_ZOOM_CELLS) aimAbovePage(v.lat, v.lon, 16);
+          }}
+          onSearch={() => {
+            goneBars.current.add(route.key);
+            reopenWith.current = flewToBar.current ? searchAgain.current : "";
+            closeBar();
+            setSearchHint(undefined);
+            setSheet("search");
           }}
           onClose={closeBar}
         />

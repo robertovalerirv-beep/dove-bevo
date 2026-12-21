@@ -195,3 +195,45 @@ test("the searched city's name is written where the map landed, until the map is
   await page.mouse.up();
   await expect(label).toHaveCount(0);
 });
+
+// SPEC 1.23: on iPhone Safari the keyboard covers the lower half of the screen without shortening the
+// page. A search sheet anchored at the bottom grew upward with its results, so the field and the first
+// result ended above the screen. The search opens from the top: typing never moves the field, the first
+// result sits right under it, above where the keyboard would be, and the rest is reached scrolling down.
+test("the search opens from the top: the field stays put and the first result is right under it, above the keyboard", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openSearch(page);
+  const field = box(page);
+  await expect(field).toBeFocused();
+  const before = await field.boundingBox();
+  if (!before) throw new Error("no field");
+  // The iPhone keyboard with its bar of suggestions takes about the lower 45% of an 844 px screen.
+  const keyboardTop = (page.viewportSize()?.height ?? 844) * 0.55;
+  expect(before.y).toBeGreaterThanOrEqual(0);
+  expect(before.y + before.height).toBeLessThan(keyboardTop);
+
+  for (const typed of ["m", "mi", "mil", "milan"]) {
+    await field.fill(typed);
+    if (typed.length < 2) continue;
+    await expect(options(page).first()).toContainText("Milano");
+    const now = await field.boundingBox();
+    const first = await options(page).first().boundingBox();
+    if (!now || !first) throw new Error("no box");
+    expect(Math.abs(now.y - before.y), `the field moved with "${typed}"`).toBeLessThanOrEqual(1);
+    expect(first.y).toBeGreaterThanOrEqual(now.y + now.height - 1);
+    expect(
+      first.y + first.height,
+      `the first result is under the keyboard with "${typed}"`,
+    ).toBeLessThan(keyboardTop);
+  }
+
+  // Scrolled down to the last result, a new query brings the first one back.
+  await field.fill("mil");
+  await expect(options(page).first()).toContainText("Milano");
+  await options(page).last().scrollIntoViewIfNeeded();
+  await field.fill("mila");
+  await expect(options(page).first()).toBeInViewport();
+  await expect(field).toBeInViewport();
+});

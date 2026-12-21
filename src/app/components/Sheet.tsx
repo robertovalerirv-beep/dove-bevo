@@ -17,11 +17,17 @@ interface Props {
   step?: string;
   /** The content writes its own title (the bar receipt): the sheet only shows a grip and a close button. */
   bare?: boolean;
+  /**
+   * Anchored at the top (the search, SPEC 1.23): its field stays put and its content grows downward.
+   * On iPhone Safari the keyboard covers the lower half without shortening the page, so a sheet anchored
+   * at the bottom that grows upward pushes its field above the screen.
+   */
+  top?: boolean;
   children: ComponentChildren;
 }
 
 /** Bottom sheet on a native modal <dialog>: focus trap, Esc and inert background for free. */
-export function Sheet({ title, onClose, onBack, iconBack, step, bare, children }: Props) {
+export function Sheet({ title, onClose, onBack, iconBack, step, bare, top, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   // Layout effects run in order: open the dialog first, then move focus into it.
@@ -47,7 +53,7 @@ export function Sheet({ title, onClose, onBack, iconBack, step, bare, children }
   return (
     <dialog
       ref={ref}
-      class={bare ? "sheet sheet--bare" : "sheet"}
+      class={["sheet", bare && "sheet--bare", top && "sheet--top"].filter(Boolean).join(" ")}
       aria-labelledby={bare ? undefined : titleId}
       aria-label={bare ? title : undefined}
       onCancel={(e) => {

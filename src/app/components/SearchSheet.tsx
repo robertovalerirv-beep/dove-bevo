@@ -178,7 +178,7 @@ export function SearchSheet({
           : "";
 
   return (
-    <Sheet title={it.search.title} onClose={onClose}>
+    <Sheet title={it.search.title} onClose={onClose} top>
       {hint && <p class="hint">{hint}</p>}
       <input
         type="text"
@@ -199,6 +199,8 @@ export function SearchSheet({
         onInput={(e) => {
           setQuery(e.currentTarget.value);
           setActive(-1); // here, not in an effect: an arrow pressed right after typing must count
+          // A new text starts from its first result, right under the field (SPEC 1.23).
+          e.currentTarget.closest("dialog")?.scrollTo({ top: 0 });
         }}
         onKeyDown={onKeyDown}
       />

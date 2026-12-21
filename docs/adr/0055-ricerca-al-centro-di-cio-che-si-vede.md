@@ -22,3 +22,11 @@ Misure a 390×844: la mappa va da 54 a 790 px, il suo centro è a 422 px. La sch
 ## Conseguenze
 - La pillola con il nome copre per un momento i prezzi sotto di lei; il primo gesto la toglie.
 - `app.tsx` e `maplibre-map.ts` cambiano: nuovi hash in `mobile-apps/web/build-contract.mjs`. Le app native ricevono città e bar centrati e la pillola; la loro scheda del bar è propria e non ha «Cerca un altro locale».
+
+## Aggiunta 1.23 (21/12/2026): la ricerca si apre dall'alto
+
+Problema visto da Roberto su iPhone con Safari: digitando «mil» la lista partiva da «Città · 30 bar» e Milano, il primo risultato, era sopra lo schermo insieme alla casella. Causa: ogni foglio è un `<dialog>` ancorato in basso (`margin: auto auto 0`) e alto quanto il suo contenuto; con i risultati il foglio cresce verso l'alto. Su Safari la tastiera copre la metà bassa senza accorciare la pagina, quindi la parte che cresce verso l'alto esce dallo schermo.
+
+Decisione: solo il foglio della ricerca è ancorato in alto (`.sheet--top`), con la casella in cima e i risultati che crescono verso il basso; a ogni nuovo testo il foglio torna in cima (primo risultato visibile). Gli altri fogli restano in basso, dove arriva il pollice.
+
+Alternative scartate: leggere `visualViewport` e ridimensionare il foglio sull'area sopra la tastiera (più codice, dipende da eventi che Safari manda in ritardo); tenere la casella fissa e far scorrere solo la lista dentro un riquadro interno (più CSS, e il foglio in basso continuerebbe a crescere verso l'alto).

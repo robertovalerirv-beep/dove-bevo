@@ -39,7 +39,7 @@ Non stanno in SPEC né negli ADR: chi tocca queste parti li legga prima.
 
 **Fatto**
 - Bar scelto dalla ricerca o aperto da un link con la mappa lontana: al centro della striscia di mappa libera sopra la scheda, rimirato per 3 s mentre la scheda cresce (`src/app/lib/free-area.ts`, `flyTo` con `offset`). Prima finiva sotto la scheda (y = 422 contro un bordo a 117).
-- Città: al centro della parte libera, con il nome scritto in una pillola (`Marker`, solo testo) che sparisce al primo gesto.
+- Città: al centro della mappa come prima (M2-07: i bar proposti da «Aggiungi prezzo» sono i più vicini al centro), con il nome scritto in una pillola (`Marker`, solo testo) che sparisce al primo gesto.
 - Locale tolto: titolo «Non c'è più», pulsante «Cerca un altro locale» che riapre la ricerca con il testo di prima; il locale non torna tra i risultati nella visita.
 - Distanza nei risultati dei bar, solo con la posizione già concessa.
 - Nuovi hash di `app.tsx` e `maplibre-map.ts` nel contratto delle app.

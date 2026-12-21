@@ -34,8 +34,8 @@ import type { MapView, VenueMap } from "./lib/maplibre-map";
 
 /** The topmost open sheet: while a modal sheet is open, everything outside it is inert. */
 /**
- * How a searched point is put on the screen: above the open bar page (`abovePage`) or in the middle
- * of the free map, with the searched name written there (`label`).
+ * How a searched point is put on the screen: above the open bar page (`abovePage`), with the
+ * searched name written there (`label`).
  */
 interface Aim {
   abovePage: boolean;
@@ -203,7 +203,7 @@ export function App({ loadMap }: Props) {
         if (pendingMove.current) {
           const [lat, lon, zoom] = pendingMove.current;
           const aim = pendingAim.current;
-          created.moveTo(lat, lon, zoom, aim ? freeOffset(aim.abovePage) : 0, aim?.label);
+          created.moveTo(lat, lon, zoom, aim?.abovePage ? freeOffset() : 0, aim?.label);
         }
         pendingMove.current = null;
         setMap(created);
@@ -789,10 +789,10 @@ export function App({ loadMap }: Props) {
     }
   }
 
-  /** With `aim` (what was searched) the point goes in the middle of the part of the map that is seen. */
+  /** With `aim` (what was searched) the point is put where it is seen, with its name if given. */
   function moveTo(lat: number, lon: number, zoom: number, aim?: Aim) {
     const current = mapRef.current;
-    if (current) current.moveTo(lat, lon, zoom, aim ? freeOffset(aim.abovePage) : 0, aim?.label);
+    if (current) current.moveTo(lat, lon, zoom, aim?.abovePage ? freeOffset() : 0, aim?.label);
     else {
       pendingMove.current = [lat, lon, zoom];
       pendingAim.current = aim;

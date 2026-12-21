@@ -56,7 +56,9 @@ const bottomOf = async (page: Page, selector: string) => {
   return b ? b.y + b.height : 0;
 };
 
-test("a searched city lands in the middle of the free part of the map", async ({ page }, info) => {
+test("a searched city lands in the middle of the map (the bars of «Aggiungi prezzo» are nearest to it, M2-07)", async ({
+  page,
+}, info) => {
   await page.goto("/");
   await openSearch(page);
   await box(page).fill("milano");
@@ -67,13 +69,11 @@ test("a searched city lands in the middle of the free part of the map", async ({
   await expect(page.getByRole("dialog", { name: "Cerca" })).toHaveCount(0);
   await settledAt(page, 14);
   const point = await onScreen(page, MILANO);
-  const top = Math.max(await bottomOf(page, ".map__lang"), await bottomOf(page, ".map__list"));
-  const attribution = await page.locator(".map__attribution").boundingBox();
-  if (!attribution) throw new Error("no attribution");
-  const middle = (top + attribution.y) / 2;
+  const map = await page.locator(".map").boundingBox();
+  if (!map) throw new Error("no map");
   await page.screenshot({ path: info.outputPath("citta-centrata.png") });
-  expect(Math.abs(point.x - 195)).toBeLessThan(4);
-  expect(Math.abs(point.y - middle)).toBeLessThan(30);
+  expect(Math.abs(point.x - (map.x + map.width / 2))).toBeLessThan(4);
+  expect(Math.abs(point.y - (map.y + map.height / 2))).toBeLessThan(4);
 });
 
 test("a searched bar lands above its page, not under it", async ({ page }, info) => {

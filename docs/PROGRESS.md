@@ -40,6 +40,27 @@ Non stanno in SPEC né negli ADR: chi tocca queste parti li legga prima.
 - Test: `tests/unit/search-near.test.ts`, `search-user-bars.test.ts`, `venue-prices.test.ts`, `tests/e2e/search-near.spec.ts`; `search-centre.spec.ts` cambia un'attesa perché il requisito è cambiato («campar» ora propone «Camarillo Brillo», una lettera di differenza).
 - Da fare per Roberto: tag `spec-approved-19` sul commit della SPEC.
 
+---
+
+## 2026-12-21 · Seconda ondata di contatti con le agenzie (ramo `claude/festive-ramanujan-cj9y0x`)
+
+**Richiesta di Roberto:** le 7 agenzie del 02/12 non hanno risposto; trovarne altre, scrivere una mail più interessante e un deck con numeri reali di oggi. Nessuna modifica al codice.
+
+**Perché la prima ondata non ha funzionato (ipotesi, nessuna risposta da cui verificarla):** la mail chiedeva idee, parere e preventivo a chi non ci conosce, cioè consulenza gratuita per un progetto senza budget visibile; alcune agenzie erano grandi o lontane dal tema (lusso, intrattenimento); nessun richiamo dopo l'invio. La nuova mail apre con una notizia (prezzi per città) e offre qualcosa all'agenzia: un comunicato congiunto sull'indice dei prezzi, una commissione sui locali portati a «Gestore verificato», un test di 4 settimane con budget e obiettivo scritti prima. Chiede solo una chiamata di 20 minuti a gennaio.
+
+**Fatto**
+- Deck di 8 slide (pptx e pdf, fuori dal repository): numeri dal pannello `/admin` del 21/12 alle 17:07 (1.411 prezzi pubblici, 576 bar con almeno un prezzo, 66 città; Milano 136 su 150, 18,7 %; Napoli 29,6 %, Bologna 28,1 %, Torino 26,4 %, Roma 8,5 %); mediane e intervalli calcolati lo stesso giorno dalle celle pubbliche, fascia normale: spritz 8 € a Milano e Roma, 6 € a Bologna, Napoli e Torino (+33 %; campioni 37, 22, 18, 22, 15 prezzi); Negroni 10 € a Roma, 8 € altrove; a Milano birra media 3–10 €, spritz 3,50–11 €, gin tonic 5–15 €. Instagram ancora con i dati del 1/11–1/12.
+- Sei agenzie nuove, sede e indirizzo letti sui loro siti il 21/12 (gli indirizzi non sono salvati nel repository): PJ Food, Freel, Ad Mirabilia, FB Communication Agency (Milano), Ezio Zigliani (Brescia, clienti milanesi), Slurp Agency (Roma, versione della mail sul Negroni). Scartate: Studio Umami e La Madia (fuori Milano, una senza email pubblicata), Keysell Studio e The Fair Play (nessun contatto verificabile).
+- Bozze preparate nel Gmail personale con il PDF allegato; Roberto le ha inviate dalla casella del progetto (conferma in chat del 21/12).
+
+**Da sapere:** le mediane vengono dalle celle pubbliche, i totali dal pannello: i due metodi contano i bar in modo diverso (il pannello include i bar proposti dagli utenti e attribuisce ogni bar alla città più vicina), quindi non si mescolano in una stessa cifra. Le proposte di commissione e di test non hanno ancora percentuali né budget: li decide Roberto alla prima chiamata. Un marchio che paga non cambia mai i prezzi sulla mappa.
+
+**Prove:** nessun test (solo documentazione); `npm audit --audit-level=high` prima del push.
+
+**Cosa resta (Roberto):** richiamo dopo 5 giorni lavorativi, in risposta alla stessa mail, con un dato nuovo; stesso richiamo alle 7 agenzie del 02/12 con il dato dello spritz; riportare qui le risposte.
+
+---
+
 ## 2026-12-21 · Ricerca: ciò che si cerca finisce al centro di ciò che si vede (ramo `claude/project-thread-0ewhe3`, ADR 0055)
 
 **Richiesta di Roberto:** un amico trova la ricerca poco fluida (foto: locale tolto dall'admin scelto dalla ricerca, mappa vuota, titolo «Questo locale non…» troncato, nessuna via d'uscita); cercando Milano la città non sembra al centro. Scelto il «Pacchetto A» (nessun cambio di SPEC); il pacchetto B (errori di battitura, locali tolti esclusi prima del tocco) va nella SPEC 1.22, da approvare.

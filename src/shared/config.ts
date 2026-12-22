@@ -26,3 +26,14 @@ export const TIER_CHEAP_BELOW = 0.9;
 export const TIER_PRICEY_ABOVE = 1.1;
 /** Prices observed more than this many days ago are marked "da confermare" (SPEC 7.1). */
 export const STALE_DAYS = 90;
+
+/** Cities that get a page of their own for search engines (/milano, …), by URL slug (ADR 0025). */
+export const SEO_CITIES = {
+  milano: "Milano",
+  roma: "Roma",
+  torino: "Torino",
+  bologna: "Bologna",
+  firenze: "Firenze",
+  napoli: "Napoli",
+} as const;
+export type SeoCitySlug = keyof typeof SEO_CITIES;

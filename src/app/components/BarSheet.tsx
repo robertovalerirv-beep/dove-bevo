@@ -1,8 +1,10 @@
 import { useEffect, useState } from "preact/hooks";
 import type { PriceRow, VenuePrices } from "../../shared/api-types";
+import { SEO_CITIES } from "../../shared/config";
+import { distanceMeters, searchKey } from "../../shared/venue";
 import { it } from "../i18n/lang";
-import { loadCell, loadVenuePrices, ServiceBusy, type Venue } from "../lib/data";
-import { formatDate, formatPrice, todayRome } from "../lib/format";
+import { bestPrice, loadCell, loadVenuePrices, ServiceBusy, type Venue } from "../lib/data";
+import { formatDate, formatDistance, formatPrice, todayRome } from "../lib/format";
 import { cellMedian, isStale, type Tier } from "../lib/tiers";
 import { track } from "../lib/events";
 import { directionsUrl } from "../lib/geo";
@@ -30,6 +32,8 @@ interface Props {
   /** The cell median of the row's drink and band, when known: why a price is in review (D-10). */
   median: (row: PriceRow) => number | null;
   onVenue: (venue: Venue) => void;
+  /** Another bar chosen from «Altri bar con un prezzo in zona» (ADR 0057). */
+  onNearby: (venue: Venue) => void;
   /** A bar that is gone is no dead end: a new search (with the text typed before, if any). */
   onSearch?: () => void;
   onClose: () => void;
@@ -37,6 +41,8 @@ interface Props {
 
 /** Rows visible on the receipt before "Vedi tutti" (brand, Scontrino). */
 const VISIBLE_ROWS = 5;
+/** Bars linked under «Altri bar con un prezzo in zona», the nearest first. */
+const NEARBY_ROWS = 5;
 
 const GLYPH = { affare: "↓", giusto: "=", salato: "↑" } as const;
 
@@ -174,6 +180,82 @@ function PriceItem({
   );
 }
 
+/**
+ * The nearest bars with a public price, the page of the city and that of all cities (ADR 0057): real links,
+ * so a crawler that draws the page goes on from here, and so does who finds this bar too dear.
+ */
+function Nearby({
+  venue,
+  venues,
+  focus,
+  onNearby,
+}: {
+  venue: Venue;
+  venues: readonly Venue[];
+  focus: readonly string[];
+  onNearby: (venue: Venue) => void;
+}) {
+  const sorted = venues
+    .filter((v) => v.key !== venue.key && !v.pending && v.prices.some((p) => p[6] === 0))
+    .map((v) => ({ v, meters: distanceMeters(venue.lat, venue.lon, v.lat, v.lon) }))
+    .sort((a, b) => a.meters - b.meters);
+  const near = sorted.slice(0, NEARBY_ROWS);
+  // A bar proposed by a user has no city of its own: that of the nearest bar that has one.
+  const city = venue.city || (sorted.find(({ v }) => v.city)?.v.city ?? "");
+  const slug = searchKey(city);
+  return (
+    <>
+      {near.length > 0 && (
+        <>
+          <h3 class="section-title">{it.bar.nearby}</h3>
+          <ul class="rows" aria-label={it.bar.nearby}>
+            {near.map(({ v, meters }) => {
+              const price = bestPrice(v, focus);
+              return (
+                <li key={v.key}>
+                  <a
+                    class="row"
+                    tabIndex={0}
+                    href={`/bar/${v.key}?c=${v.cell}`}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey) return; // a new tab stays a new tab
+                      e.preventDefault();
+                      onNearby(v);
+                    }}
+                  >
+                    <span class="row__name">{v.name}</span>
+                    {price && (
+                      <span class="row__price">
+                        {formatPrice(price[3])}
+                        {price[2] === 1 && ` ${it.bar.happyHour}`}
+                      </span>
+                    )}
+                    <span class="row__meta">
+                      {[price && it.drinks[price[1]], formatDistance(meters)]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      <nav class="legal-links" aria-label={it.bar.allCities}>
+        {slug in SEO_CITIES && (
+          <a class="btn btn--ghost" href={`/${slug}`}>
+            {it.bar.cityPage(city)}
+          </a>
+        )}
+        <a class="btn btn--ghost" href="/copertura">
+          {it.bar.allCities}
+        </a>
+      </nav>
+    </>
+  );
+}
+
 /** Bar page `/bar/<key>?c=<cell>` (SPEC 7.2). */
 export function BarSheet({
   venueKey,
@@ -183,6 +265,7 @@ export function BarSheet({
   tier,
   median,
   onVenue,
+  onNearby,
   onSearch,
   onClose,
 }: Props) {
@@ -359,6 +442,7 @@ export function BarSheet({
         >
           {it.actions.reportBar}
         </button>
+        <Nearby venue={venue} venues={cellVenues} focus={focus} onNearby={onNearby} />
         <LegalLinks />
       </div>
     </Sheet>

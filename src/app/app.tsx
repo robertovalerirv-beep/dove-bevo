@@ -1142,6 +1142,13 @@ export function App({ loadMap }: Props) {
               aimAbovePage(v.lat, v.lon, 17);
             } else if (!view || view.zoom < MIN_ZOOM_CELLS) aimAbovePage(v.lat, v.lon, 16);
           }}
+          onNearby={(v) => {
+            // In place of this bar in the history: closing the page always gives the map back (ADR 0057).
+            history.replaceState(history.state, "", `/bar/${v.key}?c=${v.cell}`);
+            landedOnBar.current = false;
+            setRoute(parseRoute());
+            moveTo(v.lat, v.lon, Math.max(view?.zoom ?? 0, 16), { abovePage: true });
+          }}
           onSearch={() => {
             goneBars.current.add(route.key);
             reopenWith.current = flewToBar.current ? searchAgain.current : "";

@@ -118,6 +118,9 @@ export const en: Dict = {
     seeLess: "Show less",
     receiptFoot: "Logged by whoever orders",
     drinkCount: (n) => (n === 1 ? "1 drink" : `${String(n)} drinks`),
+    nearby: "Other bars with a price nearby",
+    cityPage: (city) => `Where to drink in ${city}`,
+    allCities: "Cities and bars with prices",
   },
   install: {
     prompt: "Put Dove bevo on your Home screen: it opens faster.",

@@ -201,7 +201,7 @@ describe("pages for crawlers: tags, JSON-LD and plain text in the shell", () => 
     // only a wine price: not in any "cheapest" list, but still a page worth reaching from the city
     await price("n10128978471", "wine_glass", 700);
     const html = await (await get("/milano")).text();
-    const main = html.slice(html.indexOf("<noscript><main>"));
+    const main = html.slice(html.indexOf('<main id="hub"'));
     expect(main).toContain("<h2>Tutti i bar con un prezzo</h2>");
     const list = main.slice(main.indexOf("<h2>Tutti i bar con un prezzo</h2>"));
     expect(list).toContain('href="/bar/n10128978471?c=u0nd9">Sally bar</a>');

@@ -1,6 +1,9 @@
 // Worker configuration (SPEC 11, 13.3). Values, not logic.
 import { DAILY_PRICE_QUOTA } from "../shared/config";
 
+// Shared with the bar page of the app, which links the city (ADR 0057).
+export { SEO_CITIES, type SeoCitySlug } from "../shared/config";
+
 export const QUOTAS = { price: DAILY_PRICE_QUOTA, confirm: 50, venue: 5, report: 20 } as const;
 export type QuotaKind = keyof typeof QUOTAS;
 
@@ -44,17 +47,6 @@ export const COVERAGE_CACHE_MS = 60_000;
 /** Cell files one coverage calculation may read: the free plan allows 50 subrequests (ADR 0050). */
 export const COVERAGE_CELL_READS = 40;
 
-/** Cities that get a page of their own for search engines (/milano, …), by URL slug (ADR 0025). */
-export const SEO_CITIES = {
-  milano: "Milano",
-  roma: "Roma",
-  torino: "Torino",
-  bologna: "Bologna",
-  firenze: "Firenze",
-  napoli: "Napoli",
-} as const;
-export type SeoCitySlug = keyof typeof SEO_CITIES;
-
 /** Limits on what the SEO pages and the open API expose (ADR 0025). */
 export const SEO_LIMITS = {
   /** Bars in a sitemap, in the JSON-LD of one page and linked from a bar page (those of its cell). */
@@ -73,6 +65,8 @@ export const SEO_LIMITS = {
    * with a price (264 KB) takes 2.9 ms in all.
    */
   hubNameCells: 30,
+  /** Cell files whose names stay in memory: a page opens only the ones that are not here (ADR 0057). */
+  cellMemory: 200,
   /** How long a built page lives in the isolate and at the edge, in seconds. */
   memSeconds: 300,
 } as const;

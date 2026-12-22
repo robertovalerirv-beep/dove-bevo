@@ -1516,6 +1516,38 @@
   margin-top: var(--space-4);
 }
 
+/* City pages and /copertura, written by the Worker (ADR 0057): lists of links, each a comfortable target. */
+.hub .btn--primary {
+  margin-inline-start: auto;
+}
+.hub h2,
+.hub h3 {
+  margin: var(--space-6) 0 var(--space-2);
+  font: var(--type-subtitle);
+}
+.hub ul,
+.hub ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hub li {
+  border-bottom: 1px solid var(--line-soft);
+  overflow-wrap: anywhere;
+}
+.hub li li:last-child {
+  border-bottom: 0;
+}
+.hub li a,
+.hub > p a {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--target);
+  min-height: var(--target);
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
 /* «Gestore verificato» (SPEC 1.9, D-34): the blue check is never alone, the words say it all */
 .verified {
   display: inline-flex;

@@ -420,7 +420,11 @@ test("ME-06 prices and dates keep the Italian format in English", async ({ page 
   await expect(bar).toContainText(
     /\d{1,2} (gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic) \d{4}/,
   );
-  await expect(bar).not.toContainText("€12");
+  // No English price («€12», «€12.00»). The date can follow a price on the same line («9,00 €12 dic»
+  // on the 12th of a month), so a «€» followed by a day and an Italian month is not a price.
+  await expect(bar).not.toContainText(
+    /€\s?\d+(?![\d ]*(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)\b)/,
+  );
   await expect(bar).not.toContainText(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b \d/);
   await page.getByRole("link", { name: "Directions" }).waitFor();
 });

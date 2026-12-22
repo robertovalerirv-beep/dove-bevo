@@ -132,13 +132,24 @@ export async function invalidateCellSnapshot(db: D1Database, cell: string): Prom
 }
 
 /** Every approved user bar (index vu_status), for the name search; the admin keeps the list short. */
-export async function listApprovedVenues(db: D1Database): Promise<UserVenue[]> {
-  const { results } = await db
-    .prepare(
+/**
+ * The approved user bars and, since SPEC 1.24 (ADR 0056), the keys of the OSM bars the admin hid,
+ * in one batch: the name search offers the first and drops the second. Both are public already
+ * (the cell reads publish them).
+ */
+export async function listApprovedVenues(db: D1Database): Promise<{ v: UserVenue[]; h: string[] }> {
+  const [venues, hidden] = await db.batch([
+    db.prepare(
       "SELECT id, name, kind, lat, lon FROM venues_user WHERE status = 'approved' ORDER BY id LIMIT 2000",
-    )
-    .all<Omit<VenueDbRow, "status" | "confirmations">>();
-  return results.map((r): UserVenue => [`u${String(r.id)}`, r.name, r.kind, r.lat, r.lon]);
+    ),
+    db.prepare("SELECT venue_key FROM venues_hidden ORDER BY venue_key LIMIT 5000"),
+  ]);
+  const rows = (venues?.results ?? []) as unknown as Omit<VenueDbRow, "status" | "confirmations">[];
+  const keys = (hidden?.results ?? []) as unknown as { venue_key: string }[];
+  return {
+    v: rows.map((r): UserVenue => [`u${String(r.id)}`, r.name, r.kind, r.lat, r.lon]),
+    h: keys.map((r) => r.venue_key),
+  };
 }
 
 /**

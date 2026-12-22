@@ -44,6 +44,8 @@ export interface CellPrices {
  */
 export interface ApprovedVenues {
   v: UserVenue[];
+  /** Keys of the OSM bars the admin hid (SPEC 1.24): the search never offers them. */
+  h?: string[];
 }
 
 /** History row: [drink, hh, price_cents, observed_on (date only)] */

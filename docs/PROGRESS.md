@@ -33,6 +33,15 @@ Non stanno in SPEC né negli ADR: chi tocca queste parti li legga prima.
 
 ---
 
+## 2026-12-21 · SPEC 1.24: ricerca che perdona una lettera, bar nascosti fuori, ricarica dopo un deploy (ramo `claude/project-thread-0ewhe3`, ADR 0056)
+- B1 (`search-match.ts`, `SearchSheet.tsx`): `nearPrefix` (una lettera dalla terza in poi, parole di 4+ lettere) per bar e città, dopo i risultati esatti; nessuna richiesta in più.
+- B2: `GET /api/venues/approved` → `{ v, h }` in una `batch` (chiavi di `venues_hidden`, max 5.000); `search.ts` scarta i nascosti prima del taglio a 8.
+- C (`stale-build.ts`, `main.tsx`): su `vite:preloadError` chiede `/?fresh` e ricarica solo se il file principale è cambiato. Caso reale: Edge di Roberto dopo il deploy delle 16:43.
+- Test: `tests/unit/search-near.test.ts`, `search-user-bars.test.ts`, `venue-prices.test.ts`, `tests/e2e/search-near.spec.ts`; `search-centre.spec.ts` cambia un'attesa perché il requisito è cambiato («campar» ora propone «Camarillo Brillo», una lettera di differenza).
+- Da fare per Roberto: tag `spec-approved-19` sul commit della SPEC.
+
+---
+
 ## 2026-12-21 · Seconda ondata di contatti con le agenzie (ramo `claude/festive-ramanujan-cj9y0x`)
 
 **Richiesta di Roberto:** le 7 agenzie del 02/12 non hanno risposto; trovarne altre, scrivere una mail più interessante e un deck con numeri reali di oggi. Nessuna modifica al codice.

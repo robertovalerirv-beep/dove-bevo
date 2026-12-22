@@ -5,6 +5,7 @@ import { App } from "./app";
 import { listenForInstall } from "./lib/install";
 import { warmUpMapWhenIdle } from "./lib/map-warmup";
 import { watchTheme } from "./lib/theme";
+import { reloadAfterDeploy } from "./lib/stale-build";
 import { installTrustedTypes } from "./lib/trusted-types";
 import type * as MapModule from "./lib/maplibre-map";
 
@@ -14,6 +15,7 @@ const loadMap = () => (mapModule ??= import("./lib/maplibre-map"));
 
 installTrustedTypes(); // before MapLibre starts its worker and the service worker registers (ADR 0045)
 watchTheme(); // Bancone by day, Fuori orario from 21:30 (ADR 0025)
+reloadAfterDeploy(); // a page left open across a deploy reloads once (SPEC 1.24, ADR 0056)
 
 const root = document.getElementById("app");
 if (root && /^\/admin\/?$/.test(location.pathname)) {

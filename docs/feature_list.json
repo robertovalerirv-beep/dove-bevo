@@ -395,7 +395,7 @@
     "id": "M4-07",
     "milestone": "M4",
     "descrizione": "PWA installabile",
-    "verifica": "Lighthouse/manifest valido; e2e: service worker registrato, precache della shell, nessuna voce `/api/*` o `/data/*` in cache",
+    "verifica": "Lighthouse/manifest valido; e2e: service worker registrato, precache della shell, nessuna voce `/api/*` o `/data/*` in cache; (SPEC 1.24) dopo un deploy una pagina aperta prima che non riesce a caricare un suo file si ricarica da sola una volta, solo se la pagina è cambiata: con la stessa pagina (offline o file rotto) non si ricarica",
     "passes": true
   },
   {
@@ -430,7 +430,7 @@
     "id": "M4-12",
     "milestone": "M4",
     "descrizione": "Ricerca dei bar per nome in tutta Italia (sostituisce M4-06)",
-    "verifica": "e2e Chromium e WebKit 390×844: scrivo 3 caratteri di un bar fixture fuori dalle celle caricate → compare; lo scelgo → la mappa va a zoom 17 e si apre la scheda, con tocchi e tempo contati; nessuna richiesta a `/api/*` durante la ricerca; `Caffè Roma` si trova con `caffe roma`, `roma caf` e `CAFFÈ`; `bar sport` richiede entrambe le parole e l'ordine delle parole non cambia i risultati",
+    "verifica": "e2e Chromium e WebKit 390×844: scrivo 3 caratteri di un bar fixture fuori dalle celle caricate → compare; lo scelgo → la mappa va a zoom 17 e si apre la scheda, con tocchi e tempo contati; nessuna richiesta a `/api/*` durante la ricerca; `Caffè Roma` si trova con `caffe roma`, `roma caf` e `CAFFÈ`; `bar sport` richiede entrambe le parole e l'ordine delle parole non cambia i risultati; (SPEC 1.24) una parola di almeno 4 lettere trova anche con una lettera sbagliata, mancante o in più dalla terza in poi (`campatino`, `campaino`, `camparrino` → Camparino in Galleria; `miano` → Milano), dopo i risultati esatti e senza richieste in più; un errore nelle prime due lettere (`xamparino`) o una parola di 3 lettere non trovano per approssimazione",
     "passes": true
   },
   {
@@ -444,7 +444,7 @@
     "id": "M4-14",
     "milestone": "M4",
     "descrizione": "Ricerca: nessun risultato, errori, bar nascosti",
-    "verifica": "e2e: nessun risultato → \"Non trovo questo locale\" e \"Non trovi il bar?\" col nome già scritto; frammento non scaricabile → messaggio gentile, la ricerca per città funziona, nessun errore in console; bar nascosto dall'admin → dopo la scelta \"Questo locale non è più sulla mappa\" (D-32)",
+    "verifica": "e2e: nessun risultato → \"Non trovo questo locale\" e \"Non trovi il bar?\" col nome già scritto; frammento non scaricabile → messaggio gentile, la ricerca per città funziona, nessun errore in console; bar nascosto dall'admin → non compare tra i risultati, perché la sua chiave arriva con `GET /api/venues/approved` (SPEC 1.24); nascosto dopo che la lista è arrivata → dopo la scelta \"Questo locale non è più sulla mappa\" (D-32)",
     "passes": true
   },
   {

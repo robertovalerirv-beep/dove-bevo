@@ -2,13 +2,14 @@
 // prefix for the OSM bars, plus the short list of approved user bars. No position is sent. The
 // fragment name is the only thing that reaches the CDN; the list of user bars carries no query.
 import { DATA_VERSION } from "./data";
-import { loadUserBars } from "./user-bars";
+import { loadHiddenBars, loadUserBars } from "./user-bars";
 import { searchKey, searchWords } from "../../shared/venue";
 import {
   fragmentPath,
   leadWord,
   matches,
   MAX_BAR_RESULTS,
+  nearMatches,
   MIN_CHARS,
   rank,
   type Hit,
@@ -45,7 +46,14 @@ export async function searchBars(
     fragments.set(path, fragment);
   }
   const typed = searchWords(query);
-  const [osm, user] = await Promise.all([fragment, loadUserBars()]);
-  const found = [...osm, ...user].filter((h) => matches(h[1], typed));
-  return rank(found, query, origin).slice(0, MAX_BAR_RESULTS);
+  const [osm, user, hidden] = await Promise.all([fragment, loadUserBars(), loadHiddenBars()]);
+  // Bars the admin hid are never offered (SPEC 1.24, D-32): choosing one would be a dead end.
+  const all = [...osm, ...user].filter((h) => !hidden.has(h[0]));
+  const exact = all.filter((h) => matches(h[1], typed));
+  // One letter off only after the exact ones, in the same order (SPEC 1.24, ADR 0056).
+  const near =
+    exact.length < MAX_BAR_RESULTS
+      ? all.filter((h) => !matches(h[1], typed) && nearMatches(h[1], typed))
+      : [];
+  return [...rank(exact, query, origin), ...rank(near, query, origin)].slice(0, MAX_BAR_RESULTS);
 }

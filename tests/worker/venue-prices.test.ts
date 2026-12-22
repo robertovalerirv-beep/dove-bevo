@@ -58,7 +58,7 @@ describe("GET /api/venues/:key/prices (M1-15)", () => {
 });
 
 describe("GET /api/venues/approved (ADR 0025)", () => {
-  it("lists only the approved user bars, for the name search", async () => {
+  it("lists only the approved user bars, for the name search, and the hidden keys (SPEC 1.24)", async () => {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM venues_user"),
       env.DB.prepare(
@@ -71,7 +71,17 @@ describe("GET /api/venues/approved (ADR 0025)", () => {
     const response = await get("/api/venues/approved");
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("public, max-age=60");
-    expect(await response.json()).toEqual({ v: [["u1", "Namasce", 1, 45.46, 9.19]] });
+    expect(await response.json()).toEqual({ v: [["u1", "Namasce", 1, 45.46, 9.19]], h: [] });
+    // A bar the admin hid comes as a key only, so the search never offers it (ADR 0056).
+    await env.DB.prepare(
+      "INSERT INTO venues_hidden (venue_key, cell, name, day) VALUES ('n77', 'u0nd9', 'Bar', '2026-12-21')",
+    ).run();
+    try {
+      const after = await (await get("/api/venues/approved")).json<{ h: string[] }>();
+      expect(after.h).toEqual(["n77"]);
+    } finally {
+      await env.DB.prepare("DELETE FROM venues_hidden WHERE venue_key = 'n77'").run();
+    }
     await env.DB.prepare("DELETE FROM venues_user").run();
   });
 });

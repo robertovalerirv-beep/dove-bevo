@@ -12,7 +12,8 @@ const pageText = async (path: string) => (await get(path)).text();
 /** The text of a page for crawlers. */
 const main = async (path: string) => {
   const html = await pageText(path);
-  return html.slice(html.indexOf("<noscript><main>"));
+  const start = html.search(/<noscript><main>|<main id="hub"/);
+  return start < 0 ? "" : html.slice(start);
 };
 
 interface TestPrice {
@@ -38,11 +39,17 @@ const priceStatement = (key: string, p: TestPrice = {}) =>
   );
 const price = (key: string, p?: TestPrice) => priceStatement(key, p).run();
 
-const userBar = (id: number, name: string, cell: string, status = "approved") =>
+const userBar = (
+  id: number,
+  name: string,
+  cell: string,
+  status = "approved",
+  [lat, lon] = [45.46, 9.19],
+) =>
   env.DB.prepare(
-    "INSERT INTO venues_user (id, name, kind, lat, lon, cell, status) VALUES (?1, ?2, 1, 45.46, 9.19, ?3, ?4)",
+    "INSERT INTO venues_user (id, name, kind, lat, lon, cell, status) VALUES (?1, ?2, 1, ?5, ?6, ?3, ?4)",
   )
-    .bind(id, name, cell, status)
+    .bind(id, name, cell, status, lat, lon)
     .run();
 
 /** Keys of the first bars of a fixture cell. */
@@ -89,6 +96,22 @@ describe("what a crawler may read", () => {
 });
 
 describe("hub pages", () => {
+  it("are part of the page, not of <noscript>: a crawler that runs JavaScript never reads that (ADR 0057)", async () => {
+    await price("n10013246997");
+    for (const path of ["/milano", "/copertura"]) {
+      const html = await pageText(path);
+      expect(html, path).toContain('<main id="hub"');
+      expect(html, path).not.toContain("<noscript>");
+      expect(html, path).toContain('href="/privacy"');
+    }
+    const milano = await main("/milano");
+    expect(milano).toContain('href="/?at=45.46419,9.18963"'); // the map opens on the city
+    expect(milano).toContain('href="/copertura"');
+    // The home and a bar keep the app as their page.
+    for (const path of ["/", "/bar/n10013246997"])
+      expect(await pageText(path), path).not.toContain('id="hub"');
+  });
+
   it("a city page links all its bars, past the old limit of 30, also a happy-hour-only one", async () => {
     const keys = await fixtureKeys("u0nd9", 60);
     expect(keys).toHaveLength(60);
@@ -117,11 +140,53 @@ describe("hub pages", () => {
     const html = await main("/milano");
     expect(html).toContain('<a href="/bar/u1?c=u0nd9">Tajolino</a>');
     expect(html).not.toContain("/bar/u2?");
-    expect(html).toContain("A Milano ci sono 1 bar"); // the figures stay those of the city
+    expect(html).toContain("A Milano ci sono 2 bar"); // as many as the list has (ADR 0057)
+  });
+
+  it("every bar is under the place where it is, also a user bar and an OSM bar saved without one (ADR 0057)", async () => {
+    await userBar(1, "Bar di Segrate", "u0ndf", "approved", [45.4907, 9.2948]);
+    await userBar(2, "Bar del Duomo", "zzzzz"); // alone in its cell
+    await price("u1", { city: null, cell: "u0ndf" });
+    await price("u2", { city: null, cell: "zzzzz" });
+    await price("n10013246997", { city: null });
+    const coverage = await main("/copertura");
+    expect(coverage).toMatch(/<li>Segrate: 1 bar[^<]*<ul><li><a href="\/bar\/u1\?c=u0ndf">/);
+    expect(coverage).toContain('<a href="/milano">Milano: 2 bar con prezzo, 2 prezzi</a>');
+    expect(coverage).not.toContain("Altre zone");
+    const milano = await main("/milano");
+    expect(milano).toContain('<a href="/bar/u2?c=zzzzz">Bar del Duomo</a>');
+    expect(milano).toContain('href="/bar/n10013246997?c=u0nd9"');
+    expect(milano).not.toContain("/bar/u1?");
+    // and its own page says so: the city in the title, the link to the page of the city
+    expect(await pageText("/bar/u2")).toContain("<title>Bar del Duomo, Milano: prezzi");
+    expect(await main("/bar/u2")).toContain('<a href="/milano">Dove bere a Milano</a>');
+  });
+
+  it("a page with more cells than it may open names the others at the next visit, not in five minutes", async () => {
+    const original = env.ASSETS.fetch.bind(env.ASSETS);
+    env.ASSETS.fetch = (input: RequestInfo, init?: RequestInit) => {
+      const id = /\/v\/x(\d+)\.json/.exec(typeof input === "string" ? input : input.url)?.[1];
+      return id
+        ? Promise.resolve(Response.json({ c: [], v: [[`n${id}`, `Nome ${id}`, 1, 45, 9, "", -1]] }))
+        : original(input, init);
+    };
+    try {
+      await env.DB.batch(
+        Array.from({ length: 45 }, (_, i) =>
+          priceStatement(`n${String(500 + i)}`, { city: 998, cell: `x${String(500 + i)}` }),
+        ),
+      );
+      const first = await main("/copertura");
+      expect(first.match(/>Nome /g)).toHaveLength(30);
+      expect(first.match(/>Prezzi di un bar</g)).toHaveLength(15);
+      expect((await main("/copertura")).match(/>Nome /g)).toHaveLength(45);
+    } finally {
+      env.ASSETS.fetch = original;
+    }
   });
 
   it("/copertura links the city pages and every bar outside them", async () => {
-    await userBar(1, "Senza zona", "srhvt");
+    await userBar(1, "Fuori città", "srhvt", "approved", [45.4907, 9.2948]);
     await price("n10013246997");
     await price("n999999999", { city: 998 }); // gone from OSM
     await price("n10128978471", { city: 998 }); // another city, no page of its own
@@ -132,7 +197,7 @@ describe("hub pages", () => {
     expect(html).not.toContain("/bar/n10013246997?"); // /milano lists it
     expect(html).not.toContain("/bar/n999999999?");
     expect(html).toContain('<a href="/bar/n10128978471?c=u0nd9">Sally bar</a>');
-    expect(html).toContain('<a href="/bar/u1?c=srhvt">Senza zona</a>');
+    expect(html).toContain('<a href="/bar/u1?c=srhvt">Fuori città</a>');
     expect(html).toContain('href="/bar/n777?c=zzzzz"');
   });
 
@@ -177,7 +242,9 @@ describe("hub pages", () => {
       ),
     );
     expect(await pageText("/sitemap.xml")).toContain(`/bar/${key}?c=u0ndf<`);
-    expect(await main("/copertura")).toContain(`href="/bar/${key}?c=u0ndf"`);
+    expect((await main("/milano")) + (await main("/copertura"))).toContain(
+      `href="/bar/${key}?c=u0ndf"`,
+    );
   });
 
   it("more than 100 user bars do not break a page (D1 binds at most 100 values)", async () => {
@@ -191,7 +258,7 @@ describe("hub pages", () => {
     await env.DB.batch(
       Array.from({ length: 120 }, (_, i) => priceStatement(`u${String(i + 1)}`, { city: null })),
     );
-    expect(await main("/copertura")).toContain('<a href="/bar/u120?c=u0nd9">Bar 120</a>');
+    expect(await main("/milano")).toContain('<a href="/bar/u120?c=u0nd9">Bar 120</a>'); // where they are
   });
 });
 

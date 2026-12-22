@@ -28,8 +28,22 @@ Non stanno in SPEC né negli ADR: chi tocca queste parti li legga prima.
 
 - **Prezzo cambiato (21/10):** la Cache API si svuota solo nella sede Cloudflare che serve la richiesta (accettato: è quella di chi ha appena salvato); nessun test e2e della parte client (`cache: "reload"` in `src/app/lib/data.ts`).
 - **`/api/ai/cerca` (19/10):** il nome del bar c'è solo per le 3 celle con più righe di ogni pagina (CPU del piano gratuito); altrove `nome: null` e l'`url` apre la scheda.
-- **Pagine per i motori di ricerca (19/10):** `/copertura` e le pagine di città sono viste per i crawler: un utente che ci arriva vede la mappa.
+- **Pagine per i motori di ricerca (19/10):** chiuso il 22/12/2026: `/copertura` e le pagine di città sono pagine leggibili per tutti (ADR 0057).
 - **Indici D1 (19/10):** nessuna migrazione di indici; da rivalutare con le misure reali del sito vivo.
+
+---
+
+## 2026-12-22 · Schede scansionate e non indicizzate: pagine città vere, ogni bar sotto la sua città (ramo `claude/optimistic-cannon-tt25ib`) · ADR 0057
+
+**Richiesta di Roberto:** Search Console elenca 33 schede bar non indicizzate; sistemare. In chat: tutti i bar devono stare sotto la loro città; il sito è vivo, non rompere nulla.
+
+**Causa (misurata, ADR 0057):** le 33 pagine sono sane (200, canonical, in sitemap), ma testo e link per i motori stavano in `<noscript>`, che chi esegue JavaScript non vede: `/torino` disegnata aveva zero bar e zero link. In più 39 bar senza città e 24 senza nome in `/copertura`.
+
+**Fatto:** `/milano`… e `/copertura` sono pagine visibili con «Apri la mappa» sulla città; nella scheda «Altri bar con un prezzo in zona»; bar senza città assegnati al luogo più vicino; nomi completati alla visita successiva.
+
+**Test cambiati perché è cambiato il requisito:** `seo.test.ts` e `seo-links.test.ts` cercano `<main id="hub">` nelle pagine città (prima `<noscript>`); il conteggio della città comprende i bar degli utenti; i bar senza città vicini a Milano si cercano in `/milano`. Nuovi: tre test worker e `tests/e2e/crawl-links.spec.ts`, falliti prima del codice.
+
+**Da verificare a mano dopo il deploy:** Search Console, «Controllo URL» su `https://www.dovebevo.com/torino` → «Testa URL pubblicato»: lo screenshot mostra l'elenco dei bar; «Richiedi indicizzazione» per le sei città e `/copertura`; reinviare `sitemap.xml`; «Convalida correzione» sul gruppo delle 33; riguardare dopo 3–4 settimane.
 
 ---
 

@@ -118,6 +118,9 @@ export const it = {
     seeLess: "Mostra meno",
     receiptFoot: "Segnati da chi ordina",
     drinkCount: (n: number) => (n === 1 ? "1 drink" : `${String(n)} drink`),
+    nearby: "Altri bar con un prezzo in zona",
+    cityPage: (city: string) => `Dove bere a ${city}`,
+    allCities: "Città e bar con prezzi",
   },
   install: {
     prompt: "Metti Dove bevo sulla schermata Home: si apre più in fretta.",

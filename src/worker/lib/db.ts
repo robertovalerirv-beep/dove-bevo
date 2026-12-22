@@ -851,7 +851,7 @@ export async function getSeoVenue(
   db: D1Database,
   key: string,
   limit: number,
-): Promise<{ rows: SeoPriceRow[]; userName: string | null }> {
+): Promise<{ rows: SeoPriceRow[]; user: { name: string; lat: number; lon: number } | null }> {
   const [rows, user] = await db.batch([
     db
       .prepare(
@@ -861,40 +861,33 @@ export async function getSeoVenue(
       .bind(key, limit),
     db
       .prepare(
-        "SELECT name FROM venues_user WHERE ?1 LIKE 'u%' AND id = CAST(substr(?1, 2) AS INTEGER) AND status = 'approved'",
+        "SELECT name, lat, lon FROM venues_user WHERE ?1 LIKE 'u%' AND id = CAST(substr(?1, 2) AS INTEGER) AND status = 'approved'",
       )
       .bind(key),
   ]);
   return {
     rows: (rows?.results ?? []) as unknown as SeoPriceRow[],
-    userName: ((user?.results ?? []) as unknown as { name: string }[])[0]?.name ?? null,
+    user:
+      ((user?.results ?? []) as unknown as { name: string; lat: number; lon: number }[])[0] ?? null,
   };
 }
 
-/** Counts and the full-price rows (hh = 0) of the public bars of some places, cheapest first. */
-export async function getSeoCity(db: D1Database, cityIds: number[], limit: number) {
+/** The full-price rows (hh = 0) of the public bars of some places, cheapest first. */
+export async function getSeoCity(
+  db: D1Database,
+  cityIds: number[],
+  limit: number,
+): Promise<SeoPriceRow[]> {
   const marks = cityIds.map((_, i) => `?${String(i + 1)}`).join(", ");
-  const [count, rows] = await db.batch([
-    db
-      .prepare(
-        `SELECT COUNT(DISTINCT venue_key) AS bars, COUNT(*) AS prices FROM prices_current
-         WHERE city IN (${marks}) AND status = 'active' AND ${PUBLIC_BAR}`,
-      )
-      .bind(...cityIds),
-    db
-      .prepare(
-        `SELECT ${SEO_COLUMNS} FROM prices_current
-         WHERE city IN (${marks}) AND status = 'active' AND hh = 0 AND ${PUBLIC_BAR}
-         ORDER BY price_cents LIMIT ${String(limit)}`,
-      )
-      .bind(...cityIds),
-  ]);
-  const total = ((count?.results ?? []) as unknown as { bars: number; prices: number }[])[0];
-  return {
-    bars: total?.bars ?? 0,
-    prices: total?.prices ?? 0,
-    rows: (rows?.results ?? []) as unknown as SeoPriceRow[],
-  };
+  const { results } = await db
+    .prepare(
+      `SELECT ${SEO_COLUMNS} FROM prices_current
+       WHERE city IN (${marks}) AND status = 'active' AND hh = 0 AND ${PUBLIC_BAR}
+       ORDER BY price_cents LIMIT ${String(limit)}`,
+    )
+    .bind(...cityIds)
+    .all<SeoPriceRow>();
+  return results;
 }
 
 /** A public bar with an active price, for the pages that link them all (ADR 0053). */
@@ -903,15 +896,21 @@ export interface SeoBarRow {
   cell: string;
   city: number | null;
   prices: number;
+  /** Where a bar proposed by a user is (they are saved without a city); null for an OSM one. */
+  lat: number | null;
+  lon: number | null;
 }
 
 /** Every public bar with an active price: one scan, like the sitemap. */
 export async function getSeoBars(db: D1Database, limit: number): Promise<SeoBarRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT venue_key, MAX(cell) AS cell, MAX(city) AS city, COUNT(*) AS prices FROM prices_current
-       WHERE status = 'active' AND ${PUBLIC_BAR}
-       GROUP BY venue_key ORDER BY venue_key LIMIT ?1`,
+      `SELECT b.*, u.lat, u.lon FROM (
+         SELECT venue_key, MAX(cell) AS cell, MAX(city) AS city, COUNT(*) AS prices FROM prices_current
+         WHERE status = 'active' AND ${PUBLIC_BAR}
+         GROUP BY venue_key ORDER BY venue_key LIMIT ?1) b
+       LEFT JOIN venues_user u ON b.venue_key LIKE 'u%' AND u.id = CAST(substr(b.venue_key, 2) AS INTEGER)
+       ORDER BY b.venue_key`,
     )
     .bind(limit)
     .all<SeoBarRow>();

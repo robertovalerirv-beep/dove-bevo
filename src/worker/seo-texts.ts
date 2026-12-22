@@ -65,6 +65,7 @@ export const seoText = {
     `${city}: ${bars(barCount)} con prezzo, ${prices(priceCount)}`,
 
   osm: "Posizione e nomi dei bar: © OpenStreetMap contributors (licenza ODbL).",
+  openMap: "Apri la mappa",
   more: `Apri ${APP_NAME} per vedere la mappa e inserire un prezzo.`,
   hh: "happy hour",
 

@@ -3,9 +3,12 @@ import "./styles/base.css";
 import "./styles/app.css";
 import { App } from "./app";
 import { listenForInstall } from "./lib/install";
+import { track } from "./lib/events";
+import { todayRome } from "./lib/format";
 import { warmUpMapWhenIdle } from "./lib/map-warmup";
 import { watchTheme } from "./lib/theme";
 import { reloadAfterDeploy } from "./lib/stale-build";
+import { dayBucket } from "./lib/usage";
 import { installTrustedTypes } from "./lib/trusted-types";
 import type * as MapModule from "./lib/maplibre-map";
 
@@ -39,6 +42,9 @@ if (root && /^\/admin\/?$/.test(location.pathname)) {
   void import("./views/LegalPage").then(({ LegalPage }) => {
     render(<LegalPage kind={kind} />, root);
   });
+} else if (document.getElementById("hub")) {
+  // A city page or /copertura: the Worker wrote it whole (ADR 0057). The visit counts as before (SPEC 12).
+  track("app_open", { day_bucket: dayBucket(todayRome()) });
 } else if (root) {
   listenForInstall();
   render(<App loadMap={loadMap} />, root);

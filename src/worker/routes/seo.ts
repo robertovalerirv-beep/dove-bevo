@@ -16,6 +16,7 @@ import {
   detectPageType,
   drinkLabel,
   escapeHtml,
+  hubPage,
   jsonLdScript,
   memGet,
   memSet,
@@ -224,6 +225,7 @@ async function pageFor(c: Ctx, url: URL, page: PageType): Promise<SeoPage | null
   if (page.type !== "home" && !(await withinReadLimit(c))) return undefined;
   try {
     const built = await buildPage(c.env, url.origin, page);
+    if (built?.partial) return built;
     memSet(key, built);
     if (built) c.executionCtx.waitUntil(edgeSet(key, built));
     return built;
@@ -270,7 +272,12 @@ function inject(response: Response, seoPage: SeoPage): Response {
       })
       .on("body", {
         element(el) {
-          el.append(`<noscript><main>${seoPage.html}</main></noscript>`, { html: true });
+          el.append(
+            seoPage.map === undefined
+              ? `<noscript><main>${seoPage.html}</main></noscript>`
+              : hubPage(seoPage.html, seoPage.map),
+            { html: true },
+          );
         },
       })
       .transform(response)

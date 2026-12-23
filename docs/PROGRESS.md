@@ -46,6 +46,8 @@ Non stanno in SPEC né negli ADR: chi tocca queste parti li legga prima.
 
 **Difetti trovati dai test e corretti:** la pagina scorreva di lato (testi `.sr-only` dentro le schede); il trascinamento veloce col mouse non partiva; la compressione del CSS scriveva `200ms` come `.2s` e l'uscita durava 0,2 ms; dopo uno scorrimento, cambiando drink, le schede erano della vista vecchia.
 
+**Dipendenze:** avvisi usciti tra il 22 e il 23/12, che rendono rosso `npm audit` anche su `main`: `hono` 4.13.18 → 4.13.28 e `node-html-parser` forzato a 9.0.23 (arriva da `@preact/preset-vite`, solo per la build; porta `domutils` 4.1.2). Dopo: `npm audit --audit-level=high` e `--omit=dev` puliti, unit e Worker 961 su 961, build riuscita.
+
 **Revisioni:** sicurezza senza rilievi; requisiti e accessibilità con i punti corretti (al massimo 20 schede con quella scelta, trascinamento anche con movimento ridotto, attribuzioni sopra il pannello del bar nuovo, tasti a zoom 200%).
 
 **Da verificare a mano (Roberto):** pubblicare il tag `spec-approved-20`; su iPhone scorrere le schede, trascinare lo scontrino, tastiera in ricerca e nel prezzo; su Android il tasto Indietro con lo scontrino aperto.

@@ -7,6 +7,7 @@ import { formatDistance, formatPrice } from "../lib/format";
 import { cellRange, seenPrices, tierOf } from "../lib/tiers";
 import { drinkIcon, Icon } from "./Icon";
 import { Sheet } from "./Sheet";
+import { ZoneRuler } from "./ZoneRuler";
 
 export interface Draft {
   venue: Venue;
@@ -251,9 +252,12 @@ export function AddPriceSheet({ venues, origin, prefill, onSave, onPropose, onCl
           </>
         )}
         {range && (
-          <p class="hint zone-range">
-            {it.add.zoneRange(bare(range.min), bare(range.max), bare(range.median))}
-          </p>
+          <>
+            <ZoneRuler range={range} cents={parseCents(text)} />
+            <p class="hint zone-range">
+              {it.add.zoneRange(bare(range.min), bare(range.max), bare(range.median))}
+            </p>
+          </>
         )}
         <button
           type="button"

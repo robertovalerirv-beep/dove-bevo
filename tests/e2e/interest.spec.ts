@@ -89,6 +89,7 @@ test("MI-01 a visit that starts on a bar's address counts it as from a link, onc
   const sheet = page.getByRole("dialog", { name: "Camparino in Galleria" });
   await expect(sheet).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0); // it slides out first (SPEC 1.25)
   await page.evaluate((key) => {
     history.pushState(null, "", `/bar/${key}?c=u0nd9`);
     dispatchEvent(new PopStateEvent("popstate"));

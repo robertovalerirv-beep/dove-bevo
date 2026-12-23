@@ -33,6 +33,27 @@ Non stanno in SPEC né negli ADR: chi tocca queste parti li legga prima.
 
 ---
 
+## 2026-12-23 · Mappa a tutto schermo con le schede dei bar (ramo `claude/project-thread-16ylpn`) · SPEC 1.25, ADR 0058
+
+**Richiesta di Roberto:** il sito sembra artigianale e statico; colori e font restano, animazioni e dettagli no. Tra tre proposte ha scelto la C «mappa piena», con le schede ordinate solo per prezzo (chat del 23/12).
+
+**Fatto (MP-01…MP-05):** mappa larga e alta quanto lo schermo, controlli sopra; schede dei bar con un prezzo legate ai segnaposto; scontrino che sale, si trascina e si chiude; righello minimo-mediana-massimo sulla scheda e nel passo Prezzo; prezzo appena salvato evidenziato; via l'anello blu dal nome del bar; ombra dura solo su tasto principale e «Affare». Aspetto del solo sito in `src/app/styles/site.css`; le app native tengono il loro (`build-contract.mjs`). Nessuna modifica a schema, API, D1 e dati raccolti.
+
+**Prove (container, Chromium):** unit e Worker 961 su 961; e2e 247 letture, 24 scritture, 41 tra proposte e sicurezza; app 181 su 181; Lighthouse mobile (3 giri) Performance 0,99–1, Accessibility, Best Practices e SEO 1, LCP 1,72–1,79 s, CLS 0; shell 45.257 B su 51.200, schede 1,4 KB a richiesta. Schermate: `docs/screenshots/mp/mappa-piena.jpg` (sfondo vuoto: da qui le tessere non arrivano).
+- **Non provato qui:** WebKit e le tessere vere. Falliscono solo per la rete del container `csp.spec.ts:44`, `admin-coverage.spec.ts:227`, `english-views.spec.ts:192`, `brand-search.spec.ts:93` e `propose.spec.ts:132` (sprite e tessere di OpenFreeMap). I test di scrittura hanno usato una risposta locale al posto di siteverify, anch'esso irraggiungibile. `passes: true` di MP-01…MP-05 vale su `main` solo con la CI verde, WebKit compreso.
+
+**Test cambiati perché è cambiato il requisito:** `brand-controls` (ombra dura solo sul principale, nessun anello sui titoli), `brand-bar`, `contribute`, `english`, `english-views` («È cambiato» e «Segnala un errore» sotto «Modifica o segnala»; le schede fuori schermo aspettano di essere scorse), `interest` e `interest-more` (lo scontrino esce in 200 ms; il punto toccato deve essere della mappa). Nuovo: `map-cards.spec.ts`.
+
+**Difetti trovati dai test e corretti:** la pagina scorreva di lato (testi `.sr-only` dentro le schede); il trascinamento veloce col mouse non partiva; la compressione del CSS scriveva `200ms` come `.2s` e l'uscita durava 0,2 ms; dopo uno scorrimento, cambiando drink, le schede erano della vista vecchia.
+
+**Dipendenze:** avvisi usciti tra il 22 e il 23/12, che rendono rosso `npm audit` anche su `main`: `hono` 4.13.18 → 4.13.28 e `node-html-parser` forzato a 9.0.23 (arriva da `@preact/preset-vite`, solo per la build; porta `domutils` 4.1.2). Dopo: `npm audit --audit-level=high` e `--omit=dev` puliti, unit e Worker 961 su 961, build riuscita.
+
+**Revisioni:** sicurezza senza rilievi; requisiti e accessibilità con i punti corretti (al massimo 20 schede con quella scelta, trascinamento anche con movimento ridotto, attribuzioni sopra il pannello del bar nuovo, tasti a zoom 200%).
+
+**Da verificare a mano (Roberto):** pubblicare il tag `spec-approved-20`; su iPhone scorrere le schede, trascinare lo scontrino, tastiera in ricerca e nel prezzo; su Android il tasto Indietro con lo scontrino aperto.
+
+---
+
 ## 2026-12-22 · Schede scansionate e non indicizzate: pagine città vere, ogni bar sotto la sua città (ramo `claude/optimistic-cannon-tt25ib`) · ADR 0057
 
 **Richiesta di Roberto:** Search Console elenca 33 schede bar non indicizzate; sistemare. In chat: tutti i bar devono stare sotto la loro città; il sito è vivo, non rompere nulla.

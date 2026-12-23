@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useId, useState } from "preact/hooks";
 import type { PriceRow, VenuePrices } from "../../shared/api-types";
 import { SEO_CITIES } from "../../shared/config";
 import { distanceMeters, searchKey } from "../../shared/venue";
@@ -31,6 +31,8 @@ interface Props {
   tier: (row: PriceRow) => Tier;
   /** The cell median of the row's drink and band, when known: why a price is in review (D-10). */
   median: (row: PriceRow) => number | null;
+  /** The row just saved here (`drink|hh`): it is lit once, and the page does not slide in again. */
+  fresh?: string;
   onVenue: (venue: Venue) => void;
   /** Another bar chosen from «Altri bar con un prezzo in zona» (ADR 0057). */
   onNearby: (venue: Venue) => void;
@@ -75,6 +77,7 @@ function PriceItem({
   inReview,
   tier,
   median = null,
+  fresh = false,
 }: {
   row: PriceRow;
   venue: Venue;
@@ -82,6 +85,7 @@ function PriceItem({
   inReview: boolean;
   tier: Tier;
   median?: number | null;
+  fresh?: boolean;
 }) {
   const [, drink, hh, cents, day, confirmations] = row;
   const id = `${row[0]}|${rowId(row)}|${String(cents)}`;
@@ -90,6 +94,9 @@ function PriceItem({
     const seen = confirmedHere();
     return seen.has(`${id}|1`) ? "done" : seen.has(`${id}|0`) ? "already" : "idle";
   });
+  const [open, setOpen] = useState(false);
+  const moreId = useId();
+  const settled = state === "done" || state === "already";
   const name = [it.drinks[drink] ?? drink, hh ? it.bar.happyHour : ""].filter(Boolean).join(" ");
 
   async function confirm() {
@@ -106,7 +113,7 @@ function PriceItem({
   }
 
   return (
-    <li class="price">
+    <li class={fresh ? "price price--fresh" : "price"}>
       <span class="price__icon">
         <Icon name={drinkIcon(drink)} />
       </span>
@@ -126,40 +133,61 @@ function PriceItem({
         {formatDate(day)} · {it.bar.confirmations(count)}
         {isStale(day, todayRome()) && <span class="price__stale"> · {it.bar.toConfirm}</span>}
       </span>
-      <span class="price__actions">
-        <button
-          type="button"
-          class="btn btn--secondary"
-          // aria-disabled keeps the focus on the button (WCAG 2.4.3); clicks are ignored above.
-          aria-disabled={state === "idle" || state === "failed" ? undefined : "true"}
-          onClick={() => void confirm()}
-        >
+      {/* The proof of the price in one tap; correcting and reporting are one step away (SPEC 1.25). */}
+      <button
+        type="button"
+        class="btn btn--secondary price__ok"
+        title={it.actions.confirm}
+        data-done={settled ? "" : undefined}
+        // aria-disabled keeps the focus on the button (WCAG 2.4.3); clicks are ignored above.
+        aria-disabled={state === "idle" || state === "failed" ? undefined : "true"}
+        onClick={() => void confirm()}
+      >
+        <Icon name="check" />
+        <span class="sr-only">
           {state === "done"
             ? it.actions.confirmed
             : state === "already"
               ? it.actions.alreadyConfirmed
               : it.actions.confirm}
-        </button>
+        </span>
+      </button>
+      <span class="price__actions">
         {!inReview && (
           <button
             type="button"
-            class="btn btn--secondary"
+            class="btn btn--ghost price__more"
+            aria-expanded={open}
+            aria-controls={moreId}
             onClick={() => {
-              actions.changed(venue, row);
+              setOpen(!open);
             }}
           >
-            {it.actions.changed}
+            {it.actions.more}
           </button>
         )}
-        <button
-          type="button"
-          class="btn btn--ghost"
-          onClick={() => {
-            actions.report(venue, row);
-          }}
-        >
-          {it.actions.report}
-        </button>
+        <span id={moreId} class="price__actions" hidden={!open && !inReview}>
+          {!inReview && (
+            <button
+              type="button"
+              class="btn btn--secondary"
+              onClick={() => {
+                actions.changed(venue, row);
+              }}
+            >
+              {it.actions.changed}
+            </button>
+          )}
+          <button
+            type="button"
+            class="btn btn--ghost"
+            onClick={() => {
+              actions.report(venue, row);
+            }}
+          >
+            {it.actions.report}
+          </button>
+        </span>
       </span>
       {inReview && (
         <span class="hint price__note">
@@ -264,6 +292,7 @@ export function BarSheet({
   focus,
   tier,
   median,
+  fresh,
   onVenue,
   onNearby,
   onSearch,
@@ -301,14 +330,14 @@ export function BarSheet({
   if (failed) {
     const text = failed === "busy" ? it.map.busy : it.bar.pricesError;
     return (
-      <Sheet title={text} onClose={onClose} step="failed">
+      <Sheet title={text} onClose={onClose} step="failed" still={fresh !== undefined}>
         <p class="hint">{text}</p>
       </Sheet>
     );
   }
   if (venue === undefined) {
     return (
-      <Sheet title={it.bar.loading} onClose={onClose} step="loading">
+      <Sheet title={it.bar.loading} onClose={onClose} step="loading" still={fresh !== undefined}>
         <p class="hint" aria-live="polite">
           {it.bar.loading}
         </p>
@@ -335,7 +364,7 @@ export function BarSheet({
   const review = prices?.p.filter((p) => p[6] === 1) ?? [];
   return (
     // step: once loaded, the focus moves to the bar's name (WCAG 2.4.3), also after Salva (SPEC 1.20).
-    <Sheet title={venue.name} onClose={onClose} bare step="ready">
+    <Sheet title={venue.name} onClose={onClose} bare step="ready" still={fresh !== undefined}>
       <div class="scontrino">
         <div class="scontrino__paper">
           <p class="bar__kind">{[it.kinds[venue.kind], venue.city].filter(Boolean).join(" · ")}</p>
@@ -366,6 +395,7 @@ export function BarSheet({
                 actions={actions}
                 inReview={false}
                 tier={tier(row)}
+                fresh={rowId(row) === fresh}
               />
             ))}
           </ul>
@@ -425,6 +455,7 @@ export function BarSheet({
                   actions={actions}
                   inReview
                   tier="neutro"
+                  fresh={rowId(row) === fresh}
                   median={
                     median(row) ?? (row[2] === 0 ? cellMedian(cellVenues, cell, row[1]) : null)
                   }

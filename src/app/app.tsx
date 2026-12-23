@@ -16,6 +16,7 @@ import { DrinkMenu } from "./components/DrinkMenu";
 import { LangMenu } from "./components/LangMenu";
 import { Icon } from "./components/Icon";
 import { ListSheet } from "./components/ListSheet";
+import type { BarCards as BarCardsType } from "./components/BarCards";
 import type { Cheap, SearchSheet as SearchSheetType } from "./components/SearchSheet";
 import { it } from "./i18n/lang";
 import { useLang } from "./lib/use-lang";
@@ -23,7 +24,8 @@ import { bestPrice, invalidateCell, loadCell, ServiceBusy, type Venue } from "./
 import { blockedHelp, locate, positionGranted } from "./lib/locate";
 import { postWithSession, SessionError } from "./lib/session";
 import { formatPrice, todayRome } from "./lib/format";
-import { freeOffset } from "./lib/free-area";
+import { cardBars } from "./lib/cards";
+import { freeOffset, sheetTop } from "./lib/free-area";
 import { installMode, promptInstall } from "./lib/install";
 import { currentTheme } from "./lib/theme";
 import { track } from "./lib/events";
@@ -59,6 +61,9 @@ const isOnline = () => navigator.onLine;
 
 /** Centre of the start view (the Italy picture), used when nothing better is known (D-16). */
 const ITALY_CENTER = { lat: 41.85, lon: 12.6 };
+
+/** The cards of the map are the website's (SPEC 1.25, D-39): the native apps' build turns them off. */
+const WITH_CARDS = true as boolean;
 
 /** Pin placement: the map must be this close to point at one building. */
 const PIN_MIN_ZOOM = 16;
@@ -122,6 +127,11 @@ export function App({ loadMap }: Props) {
   const [marksShown, setMarksShown] = useState(0);
   const [meShown, setMeShown] = useState<{ x: number; y: number } | null>(null);
   const [view, setView] = useState<MapView | null>(null);
+  // The view the cards are listed for: only a person moving the map changes it, never a card, or the
+  // cards would be sorted again under the finger that swipes them (ADR 0058).
+  const [cardView, setCardView] = useState<MapView | null>(null);
+  /** The bar chosen by its card or its pin: the crown cork while no bar page is open. */
+  const [picked, setPicked] = useState<string | null>(null);
   const [route, setRoute] = useState<Route>(parseRoute);
   const [sheet, setSheet] = useState<"search" | "list" | null>(null);
   const [searchHint, setSearchHint] = useState<"app" | "ios" | "other" | undefined>();
@@ -136,6 +146,8 @@ export function App({ loadMap }: Props) {
     track("app_open", { day_bucket: dayBucket(todayRome()) });
   }, []);
   const [barVersion, setBarVersion] = useState(0); // reloads the bar page after a contribution
+  // The price just saved, for the page of its bar: lit once, forgotten when the page closes.
+  const [saved, setSaved] = useState<{ key: string; row: string } | null>(null);
   // Both stay in the page and follow the topmost sheet, so they are never under an inert backdrop.
   const turnstileHost = useMemo(() => floating("turnstile-host"), []);
   const toastRegion = useMemo(() => floating("toast-region", "status"), []);
@@ -189,14 +201,17 @@ export function App({ loadMap }: Props) {
       .then(({ VenueMap }) => (container.current ? VenueMap.create(container.current) : null))
       .then((created) => {
         if (!created || cancelled) return;
-        created.onMove(setView);
+        created.onMove((next, byCard) => {
+          setView(next);
+          if (!byCard) setCardView(next);
+        });
         created.onRendered((labels, marks) => {
           setPricesShown(labels);
           setMarksShown(marks);
         });
         created.onMeRendered(setMeShown);
         created.onVenueClick((key, cell) => {
-          navigate(`/bar/${key}?c=${cell}`);
+          tapPin.current(key, cell);
         });
         setView(created.view());
         mapRef.current = created;
@@ -367,11 +382,63 @@ export function App({ loadMap }: Props) {
     [inView, drinks, lang],
   );
 
-  const zoomedIn = view !== null && view.zoom >= MIN_ZOOM_CELLS;
-  // The bar whose sheet is open is the crown cork on the map (brand, MB-07).
+  // The cards (D-39): the priced bars of the view, cheapest first. Their code is a chunk of its own,
+  // downloaded when there is a first price to show.
+  const cards = useMemo(
+    () =>
+      WITH_CARDS && cardView && cardView.zoom >= MIN_ZOOM_CELLS
+        ? cardBars(allVenues, cardView, drinks, picked)
+        : [],
+    [allVenues, cardView, drinks, picked],
+  );
+  const [CardsComponent, setCardsComponent] = useState<typeof BarCardsType | null>(null);
+  const wantCards = WITH_CARDS && cards.length > 0;
   useEffect(() => {
-    map?.setSelected(route.name === "bar" ? route.key : null);
-  }, [map, route, allVenues]);
+    if (!WITH_CARDS || !wantCards || CardsComponent) return;
+    // Without them the pins still open the bar page: a failed download is not worth a message.
+    void import("./components/BarCards")
+      .then((m) => {
+        setCardsComponent(() => m.BarCards);
+      })
+      .catch(() => undefined);
+  }, [wantCards, CardsComponent]);
+  // Other drinks, another list: of what is on the screen now, not of where the swipes began.
+  useEffect(() => {
+    if (view) setCardView(view);
+  }, [drinks]);
+  // The person moved the map away from the chosen bar, or it has no price of the new drinks.
+  useEffect(() => {
+    setPicked((key) => {
+      const bar = key ? venues.get(key) : undefined;
+      const kept =
+        bar &&
+        view &&
+        view.zoom >= MIN_ZOOM_CELLS &&
+        bestPrice(bar, drinks) &&
+        bar.lat >= view.south &&
+        bar.lat <= view.north &&
+        bar.lon >= view.west &&
+        bar.lon <= view.east;
+      return kept ? key : null;
+    });
+  }, [cardView, drinks]);
+  // A tap on a pin: the first on a priced bar brings its card, otherwise the bar page opens.
+  const tapPin = useRef<(key: string, cell: string) => void>(() => undefined);
+  tapPin.current = (key, cell) => {
+    const bar = venues.get(key);
+    const shown = document.querySelector<HTMLElement>(".cards")?.offsetHeight;
+    if (shown && key !== picked && bar && bestPrice(bar, drinks)) setPicked(key);
+    else navigate(`/bar/${key}?c=${cell}`);
+  };
+
+  const zoomedIn = view !== null && view.zoom >= MIN_ZOOM_CELLS;
+  // The bar whose sheet is open, or whose card was chosen, is the crown cork on the map (MB-07).
+  useEffect(() => {
+    map?.setSelected(route.name === "bar" ? route.key : picked);
+  }, [map, route, picked, allVenues]);
+  useEffect(() => {
+    setSaved((last) => (last && route.name === "bar" && route.key === last.key ? last : null));
+  }, [route]);
   // A zone where almost nobody has a price yet invites the first one (D-28, MB-13).
   // The message of "Vicino a me" (searching, not found, denied) is shown at any zoom: it ends as
   // soon as the map moves (see the effect above), then the cell status is back.
@@ -429,7 +496,7 @@ export function App({ loadMap }: Props) {
 
   /**
    * Opens "Aggiungi prezzo" (SPEC 7.3): the nearest bars come from the position if already granted,
-   * else the map centre (D-16); the cells around that point are downloaded if not loaded yet.
+   * else the bar chosen on the cards, else the map centre (D-16); the cells around that point are downloaded if not loaded yet.
    * Only cell ids leave the device (SPEC 14).
    */
   function openAdd(prefill: Prefill | null) {
@@ -440,9 +507,12 @@ export function App({ loadMap }: Props) {
     }
     setAdding({ prefill });
     if (prefill?.venue) return;
+    const chosen = picked ? venues.get(picked) : undefined;
     void (async () => {
       let origin =
-        position ?? (view && view.zoom >= MIN_ZOOM_CELLS ? { lat: view.lat, lon: view.lon } : null);
+        position ??
+        (chosen ? { lat: chosen.lat, lon: chosen.lon } : null) ??
+        (view && view.zoom >= MIN_ZOOM_CELLS ? { lat: view.lat, lon: view.lon } : null);
       if (!position && (await positionGranted())) {
         const found = await locate();
         if (found.ok) {
@@ -492,6 +562,21 @@ export function App({ loadMap }: Props) {
       map.style.setProperty("--attribution-h", `${String(Math.ceil(attribution.offsetHeight))}px`);
     });
     observer.observe(attribution);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  // What lies at the bottom of the map (buttons, cards) is measured, so the attribution and the messages
+  // sit above it and the map itself never changes size (M1-16).
+  useEffect(() => {
+    const slot = document.querySelector<HTMLElement>(".bottom-slot");
+    const app = slot?.parentElement;
+    if (!slot || !app) return;
+    const observer = new ResizeObserver(() => {
+      app.style.setProperty("--bottom-h", `${String(Math.ceil(slot.offsetHeight))}px`);
+    });
+    observer.observe(slot);
     return () => {
       observer.disconnect();
     };
@@ -598,6 +683,7 @@ export function App({ loadMap }: Props) {
       track("price_added", { source: "manual", drink: draft.drink });
       invalidateCell(venue.cell);
       setAttempt((n) => n + 1);
+      setSaved({ key: venue.key, row: `${draft.drink}|${String(draft.hh)}` });
       setBarVersion((n) => n + 1);
     } catch (error) {
       reopen(
@@ -814,7 +900,7 @@ export function App({ loadMap }: Props) {
     let top: number | null = null;
     let timer = 0;
     const observer = new ResizeObserver(() => {
-      const now = Math.round(sheet.getBoundingClientRect().top);
+      const now = sheetTop(sheet);
       if (top !== null && Math.abs(now - top) < 8) return;
       top = now;
       window.clearTimeout(timer);
@@ -856,10 +942,7 @@ export function App({ loadMap }: Props) {
     <div class="app">
       <header class="top">
         <div class="top__row">
-          <h1 class="brand">
-            <img class="brand__mark" src="/brand/simbolo.svg" alt="" width="28" height="34" />
-            <span class="sr-only">{APP_NAME}</span>
-          </h1>
+          <h1 class="brand sr-only">{APP_NAME}</h1>
           {/* The words on the button are short; its name is the whole phrase (WCAG 2.5.3: it starts with them). */}
           <button
             type="button"
@@ -894,6 +977,7 @@ export function App({ loadMap }: Props) {
           data-center={view ? `${view.lat.toFixed(5)},${view.lon.toFixed(5)}` : ""}
           data-ready={ready ? "true" : "false"}
           data-selected={route.name === "bar" ? route.key : ""}
+          data-picked={picked ?? ""}
           data-prices-shown={pricesShown.join("|")}
           data-marks-shown={marksShown}
           data-me={meShown ? `${meShown.x.toFixed(0)},${meShown.y.toFixed(0)}` : ""}
@@ -1032,6 +1116,22 @@ export function App({ loadMap }: Props) {
       {/* While the pin is placed the bar stays in the layout (hidden, inert) and the panel lies over
           it: the map must not change height, or its centre moves and the pin looks already placed. */}
       <div class="bottom-slot">
+        {CardsComponent && wantCards && !pinning && (
+          <CardsComponent
+            cards={cards}
+            venues={allVenues}
+            picked={picked}
+            nameDrink={drinks.length > 1}
+            onPick={(v) => {
+              setPicked(v.key);
+              mapRef.current?.glideTo(v.lat, v.lon, freeOffset());
+            }}
+            onOpen={(v) => {
+              setPicked(v.key);
+              navigate(`/bar/${v.key}?c=${v.cell}`);
+            }}
+          />
+        )}
         <nav class="bottom" aria-label={it.map.actions} inert={pinning ? true : undefined}>
           {/* Always these two, whatever the view shows: the map never changes height (M1-16). */}
           <button
@@ -1124,6 +1224,7 @@ export function App({ loadMap }: Props) {
           cell={route.cell}
           actions={barActions}
           focus={drinks}
+          fresh={saved?.key === route.key ? saved.row : undefined}
           tier={(row) =>
             row[2] === 0 ? tierOf(row[3], cellMedian(allVenues, route.cell, row[1])) : "neutro"
           }

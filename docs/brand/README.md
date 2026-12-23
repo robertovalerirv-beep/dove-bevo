@@ -5,7 +5,7 @@
 Il bar italiano ha tre oggetti che tutti riconoscono: il **tappo a corona**, il **sottobicchiere** e lo **scontrino**. L'identità li usa come sistema, non come decorazione:
 
 - **Tappo a corona = il posto.** Il simbolo è un tappo con la punta di un segnaposto. Sulla mappa, il bar selezionato diventa un tappo.
-- **Pillola col prezzo = il dato.** Ogni prezzo è una pillola con bordo `ink`, ombra `shadow-stampa` e cifre in `mono`: si legge come un cartellino.
+- **Pillola col prezzo = il dato.** Ogni prezzo è una pillola con cifre in `mono` (dalla SPEC 1.25, sul sito, bordo `ink` e ombra `shadow-stampa` solo su «Affare»): si legge come un cartellino.
 - **Scontrino = la prova.** La scheda del bar è uno scontrino: cifre in colonna, data in `meta`, bordo inferiore seghettato. Comunica "questo l'ha pagato qualcuno, non è una stima".
 - **Timbro = il grazie** (fino alla SPEC 1.20). Dopo `Salva` compariva un timbro che si imprimeva. Dalla 1.20 (ADR 0052) `Salva` porta subito alla scheda del bar: il grazie è vedere il proprio prezzo sullo scontrino.
 
@@ -29,7 +29,7 @@ Il bar italiano ha tre oggetti che tutti riconoscono: il **tappo a corona**, il 
 
 ## Forme, spazi, ombre
 
-- Ogni controllo ha bordo `ink` da `border-strong` e ombra `shadow-stampa`. Premuto (`:active`): trasla di 3px e passa a `shadow-premuto`. È l'effetto "pulsante fisico" che rende l'interfaccia toccabile.
+- Ogni controllo ha bordo `ink` da `border-strong` e ombra `shadow-stampa` (dalla SPEC 1.25, sul sito, solo il tasto principale: ADR 0058). Premuto (`:active`): trasla di 3px e passa a `shadow-premuto`. È l'effetto "pulsante fisico" che rende l'interfaccia toccabile.
 - Raggi: `radius-pill` per chip, pin e contatori; `radius-md` per bottoni e schede; `radius-lg` per i fogli dal basso; `radius-sm` per i campi.
 - Margine di pagina `space-4`; target tattili minimi 48×48px.
 - Lo scontrino ha il bordo inferiore seghettato con una `mask-image` SVG in `data:` nel foglio di stile.

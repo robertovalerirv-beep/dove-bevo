@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./fixtures";
-import { mapRegion } from "./helpers";
+import { mapRegion, onScreen } from "./helpers";
 
 // What was searched lands where it is seen (SPEC 7.6): a city in the middle of the part of the map
 // that the controls at the top and the attribution leave free, a bar in the middle of what the bar
@@ -14,26 +14,6 @@ const openSearch = (page: Page) => page.getByRole("button", { name: "Cerca cittÃ
 
 const MILANO = { lat: 45.46419, lon: 9.18963 };
 const CAMPARINO = { lat: 45.46492, lon: 9.18988 };
-
-/** Web Mercator y of a latitude, in tiles of 512 px at zoom 0 (MapLibre). */
-const mercY = (lat: number) => {
-  const s = Math.sin((lat * Math.PI) / 180);
-  return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 512;
-};
-
-/** Where a point is drawn on the screen, from the centre and zoom the map exposes. */
-async function onScreen(page: Page, at: { lat: number; lon: number }) {
-  const region = mapRegion(page);
-  const [lat, lon] = ((await region.getAttribute("data-center")) ?? "").split(",").map(Number);
-  const zoom = Number(await region.getAttribute("data-zoom"));
-  const map = await page.locator(".map").boundingBox();
-  if (!map || lat === undefined || lon === undefined) throw new Error("no map");
-  const scale = 2 ** zoom;
-  return {
-    x: map.x + map.width / 2 + ((at.lon - lon) / 360) * 512 * scale,
-    y: map.y + map.height / 2 + (mercY(at.lat) - mercY(lat)) * scale,
-  };
-}
 
 /** The map has stopped at this zoom (the flight is over). */
 async function settledAt(page: Page, zoom: number) {

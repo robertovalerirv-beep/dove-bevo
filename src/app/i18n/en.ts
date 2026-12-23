@@ -39,6 +39,7 @@ export const en: Dict = {
     busy: "The service is very busy, please try again later.",
     coverage: (withPrice, total) =>
       `${String(withPrice)} of ${String(total)} bars here have a price`,
+    cards: "Bars with a price, cheapest first",
     legend: "Price legend",
     tiers: { affare: "Bargain", giusto: "Fair", salato: "Pricey" },
     drinks: "Drinks",
@@ -158,7 +159,7 @@ export const en: Dict = {
     seenHere: "Prices already seen here",
     seenHelp: "Tap a price to put it in the field, then Save.",
     zoneRange: (min, max, median) =>
-      `In this area it ranges from ${min} to ${max} €, median ${median} €`,
+      `In this area it ranges from ${min} to ${max}\u00a0€, median ${median}\u00a0€`,
     confirmedSame: "Thanks: the price you entered confirms the one that was already there.",
     verifying: "One moment, checking you're not a robot…",
     pendingBar: "New, to be confirmed",
@@ -192,6 +193,7 @@ export const en: Dict = {
     alreadyConfirmed: "Already confirmed",
     alreadyHelp:
       "Each person counts once, and whoever entered the price can't confirm it: someone else has to confirm it.",
+    more: "Edit or report",
     changed: "It changed",
     report: "Report an error",
     addHere: "Add a price here",

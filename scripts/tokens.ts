@@ -88,10 +88,35 @@ const OWN = `  /* Ours, not in the kit (ADR 0023): targets, controls, motion, la
   --ease-bounce: cubic-bezier(0.3, 1.6, 0.5, 1);
   --error: var(--spritz-text);
   --shadow-sheet: 0 -2px 16px rgb(0 0 0 / 0.18);
+  --shadow-float: 0 1px 2px rgb(27 22 17 / 0.12), 0 6px 20px rgb(27 22 17 / 0.16);
+  --pin-shadow: rgb(27 22 17 / 0.35);
   --color-backdrop: rgb(27 22 17 / 0.45);`;
 
 const OWN_DARK = `  --shadow-sheet: 0 -2px 16px rgb(0 0 0 / 0.5);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px rgb(0 0 0 / 0.45);
+  --pin-shadow: rgb(0 0 0 / 0.6);
   --color-backdrop: rgb(0 0 0 / 0.6);`;
+
+/** `part` of colour `a` over `b`, both #rrggbb. */
+const mix = (a: string, b: string, part: number) =>
+  `#${[1, 3, 5]
+    .map((i) => {
+      const [x, y] = [a, b].map((hex) => parseInt(hex.slice(i, i + 2), 16)) as [number, number];
+      return Math.round(x * part + y * (1 - part))
+        .toString(16)
+        .padStart(2, "0");
+    })
+    .join("")}`;
+
+/** The marks of the map without a price (SPEC 1.25): quiet, still ≥ 3:1 on the land (MB-03). */
+export function mapQuiet(t: BrandTokens, theme: "light" | "dark"): string {
+  const value = (name: string) => {
+    const token = t.color.tokens.find((c) => c.name === name);
+    if (!token) throw new Error(`missing color token ${name}`);
+    return token.value[theme].toLowerCase();
+  };
+  return mix(value("ink"), value("map-land"), 0.55);
+}
 
 const varName = (family: string) => `--font-${family}`;
 
@@ -162,6 +187,7 @@ ${shadows("light", "  ")}
   --map-pill-text: ${light("ink")};
   --map-pill-border: ${light("ink")};
   --map-focus: ${light("focus")};
+  --map-quiet: ${mapQuiet(t, "light")};
 
 ${families}
 ${type}
@@ -181,6 +207,7 @@ ${OWN}
   color-scheme: dark;
 ${colors("dark", "  ")}
 ${shadows("dark", "  ")}
+  --map-quiet: ${mapQuiet(t, "dark")};
 ${OWN_DARK}
 }
 

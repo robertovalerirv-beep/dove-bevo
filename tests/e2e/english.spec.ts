@@ -268,11 +268,12 @@ test("ME-04 search, list, bar page, report, add a price and a missing bar are in
   await expect(bar).toContainText("1 confirmation");
   await expect(bar.getByRole("link", { name: "Directions" })).toBeVisible();
   await expect(bar.getByRole("button", { name: "I confirm" }).first()).toBeVisible();
-  await expect(bar.getByRole("button", { name: "It changed" }).first()).toBeVisible();
   await expect(bar.getByRole("link", { name: "Privacy" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Rules" })).toBeVisible();
   await expectNoItalian(page);
   await page.screenshot({ path: info.outputPath("me-04-bar.png") });
+  await bar.getByRole("button", { name: "Edit or report" }).first().click(); // SPEC 1.25
+  await expect(bar.getByRole("button", { name: "It changed" }).first()).toBeVisible();
   await bar.getByRole("button", { name: "Report an error" }).first().click();
   const report = page.getByRole("dialog", { name: "Report an error" });
   await expect(report.getByRole("radio", { name: "Wrong price" })).toBeVisible();

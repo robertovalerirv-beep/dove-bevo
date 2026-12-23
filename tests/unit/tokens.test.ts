@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import brand from "../../docs/brand/tokens.json" with { type: "json" };
 import {
   contrast,
+  mapQuiet,
   renderTokens,
   TEXT_PAIRS,
   UI_PAIRS,
@@ -49,6 +50,9 @@ describe("MB-03 contrast in Bancone and Fuori orario", () => {
   for (const theme of ["light", "dark"] as const) {
     it.each(TEXT_PAIRS)(`${theme}: text %s on %s ≥ 4.5:1`, (fg, bg) => {
       expect(contrast(value(fg, theme), value(bg, theme))).toBeGreaterThanOrEqual(4.5);
+    });
+    it(`${theme}: the marks without a price ≥ 3:1 on the land (SPEC 1.25)`, () => {
+      expect(contrast(mapQuiet(tokens, theme), value("map-land", theme))).toBeGreaterThanOrEqual(3);
     });
     it.each(UI_PAIRS)(`${theme}: %s on %s ≥ 3:1`, (fg, bg) => {
       expect(contrast(value(fg, theme), value(bg, theme))).toBeGreaterThanOrEqual(3);

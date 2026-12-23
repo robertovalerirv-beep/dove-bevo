@@ -1,0 +1,477 @@
+/* The website's own look (SPEC 1.25, ADR 0058): full-screen map, cards, soft shadows, the sheet that slides.
+   Imported by src/app/main.tsx only: the native apps import base.css and app.css and keep their look.
+   Everything is scoped to .app (the map page and its sheets), so /admin and the legal pages do not change. */
+
+:root {
+  --shadow-hard: var(
+    --shadow-stampa
+  ); /* read here once: .app gives --shadow-stampa another value */
+}
+
+/* ---- Depth: the hard stamp shadow only where the eye must go (primary button, «Affare») ---- */
+.app {
+  --shadow-stampa: var(--shadow-float);
+  --shadow-premuto: var(--shadow-float);
+  --line-control: color-mix(in srgb, var(--ink) 28%, transparent);
+  --line-float: transparent;
+}
+/* By night a shadow says little: a thin light edge parts the controls from the dark map. */
+:root[data-theme="dark"] .app {
+  --line-float: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.app .btn--primary,
+.app .price__value--affare {
+  --shadow-stampa: var(--shadow-hard);
+  --shadow-premuto: 0 0 0 transparent;
+}
+.app .sheet :is(.btn:not(.btn--primary), .chip, .drink, .price-input input),
+.app .scontrino .price__value:not(.price__value--affare) {
+  box-shadow: none;
+}
+.app :is(.btn, .chip, .drink):not(.btn--primary, .btn--ghost, .btn--slim) {
+  border-color: var(--line-control);
+}
+.app :is(.btn, .chip, .drink):not(.btn--primary) {
+  --press: 0px;
+}
+.app :is(.btn, .chip, .drink):not(.btn--primary):active:not(:disabled, [aria-disabled="true"]) {
+  scale: 0.97;
+}
+.app :is(.btn, .chip) {
+  border-radius: var(--radius-pill);
+}
+.app .btn--slim.btn--slim:not(.btn--primary),
+.app .map .lang-menu__button.lang-menu__button {
+  --face-bg: var(--surface);
+  --face-border: var(--line-float);
+}
+/* The open lists of the map: one soft sheet of choices, the chosen one filled. */
+.app :is(.drink-menu__list, .lang-menu__list) {
+  gap: var(--space-1);
+  border-color: var(--line-float);
+  border-radius: var(--radius-lg);
+}
+.app .drink-option,
+.app .lang-menu__option {
+  border-color: transparent;
+}
+.app .drink-option:not(:has(input:checked)),
+.app .lang-menu__option:not([aria-current="true"]) {
+  background: none;
+}
+.app .lang-menu__option {
+  box-shadow: none;
+}
+.app .scontrino .price__value:not(.price__value--affare, .price__value--stale),
+.app .card .price__value:not(.price__value--affare, .price__value--stale) {
+  border-color: var(--line-control);
+}
+/* The controls of the map follow the theme: at night they are dark like the map under them. */
+.app .map {
+  --map-pill-bg: var(--surface);
+  --map-pill-text: var(--ink);
+  --map-pill-border: var(--line-float);
+  --map-focus: var(--focus);
+}
+.app .meter__track {
+  stroke: var(--line-control);
+}
+/* A title takes the focus from the code, to be read out: it is not a control, so no ring (ADR 0058). */
+.app h2[tabindex="-1"]:focus-visible,
+.app h3[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+/* ---- The map is the whole screen, everything else lies on it ---- */
+.app {
+  /* The header: a little air (the focus ring needs 5 px) or the notch, then one row of 48 px targets. */
+  --top-h: calc(max(var(--space-2), env(safe-area-inset-top)) + var(--target));
+}
+.app > .main {
+  grid-area: 1 / 1 / -1 / -1;
+  z-index: 0; /* its own layer: the language list stays under the open drink list */
+}
+.app > .top {
+  grid-row: 1;
+  grid-column: 1;
+  width: 100%;
+  max-width: var(--sheet-max-width);
+  margin-inline: auto;
+  padding-top: max(var(--space-2), env(safe-area-inset-top));
+  background: none;
+  border: 0;
+  pointer-events: none; /* between the controls the finger is on the map */
+}
+.app > .top .top__row > *,
+.app > .bottom-slot > * {
+  pointer-events: auto;
+}
+.app > .bottom-slot {
+  grid-row: 3;
+  grid-column: 1;
+  z-index: 4;
+  width: 100%;
+  max-width: var(--sheet-max-width);
+  margin-inline: auto;
+  pointer-events: none;
+}
+.app .bottom {
+  grid-template-columns: 1fr 1.35fr;
+  background: none;
+  border: 0;
+  pointer-events: none;
+  padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+}
+.app .bottom > .btn {
+  pointer-events: auto;
+}
+/* The main action under the thumb. */
+.app .bottom__primary {
+  order: 2;
+}
+@media (max-width: 359px) {
+  .app .bottom {
+    grid-template-columns: 1fr 1fr;
+    padding-inline: var(--space-2);
+    gap: var(--space-2);
+  }
+  .app .bottom > .btn {
+    padding-inline: var(--space-3);
+    font-size: var(--size-label);
+  }
+}
+/* A phone at 200% zoom: one under the other, or their words run into each other (WCAG 1.4.4). */
+@media (max-width: 259px) {
+  .app .bottom {
+    grid-template-columns: 1fr;
+  }
+}
+.app .bottom-slot > .pin {
+  position: static; /* it takes the place of the buttons: the map no longer depends on their height */
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: var(--shadow-sheet);
+}
+.app .bottom-slot:has(> .pin) > .bottom {
+  display: none;
+}
+.app :is(.map__lang, .map__list, .map__status).map__lang,
+.app .map__list.btn--slim.icon-btn {
+  top: var(--top-h);
+}
+.app .map__status {
+  top: calc(var(--top-h) + (var(--target) - 32px) / 2);
+  left: 50%;
+  width: max-content;
+  translate: -50%;
+}
+.app .map__retry {
+  top: calc(var(--top-h) + var(--target) + var(--space-1));
+}
+/* Above the buttons and the cards, whose height is measured (app.tsx): nothing here resizes the map. */
+.app .map__attribution {
+  bottom: var(--bottom-h, calc(var(--target) + var(--space-2)));
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+.app .map__stack {
+  bottom: calc(
+    var(--bottom-h, calc(var(--target) + var(--space-2))) + var(--attribution-h, var(--space-6)) +
+      var(--space-2)
+  );
+}
+/* The start picture is drawn like the live map, that fits Italy to the width of a phone: full width in the
+   middle, fading into the land above and below. On a wide screen it covers, as before. */
+.map__preview {
+  overflow: hidden;
+}
+.app .map__preview {
+  background: var(--map-land);
+}
+@media (max-aspect-ratio: 780 / 1276) {
+  .app .map__preview img {
+    position: absolute;
+    top: 50%;
+    height: auto;
+    translate: 0 -50%;
+    -webkit-mask: linear-gradient(transparent, black 14%, black 86%, transparent);
+    mask: linear-gradient(transparent, black 14%, black 86%, transparent);
+  }
+}
+
+/* ---- Cards (D-39) ---- */
+.cards {
+  --card-w: min(100vw - 56px, 22.5rem);
+}
+.cards__list {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  /* Room for the shadow and the focus ring; the first and the last card can reach the middle. */
+  padding: var(--space-2) calc((100% - var(--card-w)) / 2) var(--space-3);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  list-style: none;
+}
+.cards__list::-webkit-scrollbar {
+  display: none;
+}
+.cards__list > li {
+  flex: 0 0 var(--card-w);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.card {
+  position: relative; /* its words for the screen reader scroll with it, they do not widen the page */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: center;
+  gap: 2px var(--space-3);
+  height: 100%;
+  min-height: 92px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-float);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.card__name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+  font: var(--type-subtitle);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-subtitle);
+}
+.card__meta {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-muted);
+  font-size: var(--size-caption);
+}
+.card .price__value {
+  padding: 2px var(--space-3);
+  border: var(--border-strong) solid var(--ink);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: var(--size-label);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}
+.card .price__value--affare {
+  background: var(--affare);
+  color: var(--on-affare);
+  box-shadow: var(--shadow-stampa);
+}
+.card .price__value--giusto {
+  background: var(--giusto);
+  color: var(--on-giusto);
+}
+.card .price__value--salato {
+  background: var(--salato);
+  color: var(--on-salato);
+}
+.card .price__value--stale {
+  border-style: dashed;
+  font-style: italic;
+}
+.card .ruler {
+  grid-column: 1 / -1;
+}
+/* A phone on its side has no room for them: the «Elenco» stays (SPEC 7.1). */
+@media (max-height: 499px) {
+  .cards {
+    display: none;
+  }
+}
+
+/* ---- The prices of the zone on a line ---- */
+.ruler {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+.ruler__end {
+  color: var(--ink-muted);
+  font: var(--type-meta);
+  font-variant-numeric: tabular-nums;
+}
+.ruler__track {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  margin-inline: 7px; /* half the mark: at the ends it stays inside */
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    90deg,
+    var(--affare) 0 var(--cheap),
+    var(--line-soft) var(--cheap) var(--dear),
+    var(--salato) var(--dear)
+  );
+}
+.ruler__median {
+  position: absolute;
+  top: -4px;
+  left: var(--median);
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+.ruler__at {
+  position: absolute;
+  top: 50%;
+  left: var(--at);
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: var(--border-strong) solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--spritz);
+  transition: left var(--duration-stamp) var(--ease-out);
+}
+
+/* ---- The sheet slides in, and out with the Web Animations API (Sheet.tsx reads --sheet-leave) ---- */
+.app .sheet {
+  --sheet-from: translateY(100%);
+  --sheet-leave: 200; /* milliseconds, no unit: the build rewrites 200ms as .2s, and Sheet.tsx reads the number */
+  border: 0;
+  border-radius: 28px 28px 0 0;
+}
+.app .sheet--top {
+  border-radius: 0 0 28px 28px;
+}
+/* A sheet that opens on a field is there at once, without moving: the phone brings the field and its keyboard at once,
+   and a field still on its way would be scrolled after (SPEC 1.23, iPhone). */
+.app .sheet:is(.sheet--top, :has(.price-input)) {
+  --sheet-from: none;
+}
+.app .sheet[open]:not([data-still]) {
+  animation: sheet-in 320ms var(--ease-out);
+}
+.app .sheet[open]:not([data-still])::backdrop {
+  animation: backdrop-in 200ms ease-out;
+}
+.app .sheet[data-leaving]::backdrop {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+@keyframes sheet-in {
+  from {
+    transform: var(--sheet-from);
+  }
+}
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+.app .sheet:not(.sheet--top) > :is(.sheet__grip, .sheet__head) {
+  touch-action: none; /* dragging it closes the sheet, it does not scroll the page */
+}
+.app .sheet__grip > span {
+  width: 36px;
+  height: 5px;
+  background: var(--line-control);
+}
+
+/* ---- The receipt ---- */
+.app .sheet--bare,
+.app .sheet--bare > .sheet__grip {
+  background: var(--surface);
+}
+.app .scontrino__paper {
+  margin-bottom: var(--space-3);
+  padding: 0;
+  border: 0;
+  -webkit-mask: none;
+  mask: none;
+}
+.app .scontrino__name {
+  padding-right: var(--space-6);
+}
+.app .scontrino .section-title {
+  border-top: 2px dashed var(--line-soft);
+}
+.app .drink {
+  text-align: left;
+}
+.app .price {
+  padding-bottom: 0;
+  grid-template-columns: 24px minmax(0, 1fr) auto var(--target);
+}
+.app .price__icon {
+  display: grid;
+}
+.app .price__meta {
+  grid-column: 2 / 4;
+}
+.app .price__ok {
+  grid-column: 4;
+  grid-row: 1 / 3;
+  width: var(--target);
+  padding: 0;
+  border-width: 1.5px;
+  background: none;
+  transition:
+    background-color var(--duration-stamp) var(--ease-out),
+    color var(--duration-stamp) var(--ease-out);
+}
+.app .price__ok[data-done] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+.app .price__ok[data-done] path {
+  stroke-dasharray: 24;
+  animation: check 320ms var(--ease-out);
+}
+@keyframes check {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+/* One quiet line per price; what it opens is under it. */
+.app .price__actions[hidden] {
+  display: none;
+}
+.app .scontrino .price__actions .btn {
+  border-width: 0;
+}
+.app .scontrino .price__actions .price__more {
+  color: var(--ink-muted);
+  font-size: var(--size-caption);
+  text-decoration: none;
+}
+.app .scontrino .price__actions .price__more::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.app .scontrino .price__actions .price__more[aria-expanded="true"]::after {
+  transform: translateY(1px) rotate(-135deg);
+}
+/* The price just saved, once: the eye finds it in the list. */
+.app .price--fresh {
+  animation: fresh 1600ms ease-out;
+}
+@keyframes fresh {
+  from,
+  40% {
+    background: color-mix(in srgb, var(--spritz) 28%, transparent);
+    box-shadow: 0 0 0 var(--space-2) color-mix(in srgb, var(--spritz) 28%, transparent);
+  }
+}

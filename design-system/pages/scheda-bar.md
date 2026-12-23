@@ -6,4 +6,5 @@ Riferimento: `docs/brand/mockup/2-scheda-bar.png`, `docs/brand/components/Scontr
 - **Intestazione**: nome in `title`, tipo e città in `caption` `ink-muted`, indirizzo.
 - **Righe di prezzo**: icona del drink, nome e formato, `PricePill` a destra; sotto in `meta` la data (solo giorno) e le conferme ("12 OTT · 3 CONFERME"); "HH" e "DA CONFERMARE" in `meta`. Al massimo 5 righe, poi "Vedi tutti".
 - **In verifica** (D-10): sezione separata con titolo e una riga di spiegazione, righe con solo "Confermo".
-- **Azioni**: "Confermo" (secondario), primario `spritz` "Aggiungi un prezzo qui" (uno solo per schermata); link "È cambiato", "Indicazioni", "Segnala un errore". Piè con Privacy e Regole.
+- **Entrata e uscita** (SPEC 1.25): lo scontrino sale dal basso, si chiude con la X, Esc e trascinando la maniglia; nessun anello attorno al nome del bar. Il prezzo appena salvato si evidenzia una volta.
+- **Azioni** (SPEC 1.25): "Confermo" è il segno di spunta 48 px sulla riga; "Modifica o segnala" apre "È cambiato" e "Segnala un errore"; primario `spritz` "Aggiungi un prezzo qui" (uno solo per schermata) e "Indicazioni". Piè con Privacy e Regole.

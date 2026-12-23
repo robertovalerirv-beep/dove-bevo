@@ -2,8 +2,9 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "./fixtures";
 import { atHour, THEME_HOURS } from "./helpers";
 
-// MB-04: the controls of the kit (those of the map are drawn by their ::before, SPEC 1.18). Buttons and fields have a 2 px `ink` border; buttons carry the
-// `shadow-stampa` and go down by 3 px when pressed; every focused control has a 3 px outline 2 px away.
+// MB-04: the controls of the kit (those of the map are drawn by their ::before, SPEC 1.18). Since SPEC 1.25 only
+// the main button has the 2 px `ink` border and the hard `shadow-stampa`; the others lie softly on the map. Pressed,
+// the main button goes down by 3 px; every focused control has a 3 px outline 2 px away, a focused title has none.
 
 /** The computed rgb of a token, resolved by the browser (the CSS holds hexadecimals only in tokens.css). */
 const tokenColor = (page: Page, token: string) =>
@@ -35,17 +36,20 @@ for (const scheme of ["light", "dark"] as const) {
     const search = page.getByRole("button", { name: "Cerca città o bar" });
     const menu = page.getByRole("button", { name: /^Scegli cosa bere/ });
 
-    for (const control of [primary, secondary, search, menu]) {
-      await expect(control).toBeVisible();
-      expect(await face(control, "border-top-width")).toBe("2px");
-      expect(await face(control, "border-top-color")).toBe(ink);
-      expect(await face(control, "border-top-style")).toBe("solid");
-    }
+    for (const control of [primary, secondary, search, menu]) await expect(control).toBeVisible();
+    expect(await face(primary, "border-top-width")).toBe("2px");
+    expect(await face(primary, "border-top-color")).toBe(ink);
+    expect(await face(primary, "border-top-style")).toBe("solid");
     // The stamp shadow: 3 px right and down, hard edge, in the ink colour of the theme.
-    for (const control of [primary, secondary, search]) {
-      const box = await face(control, "box-shadow");
-      expect(box).toMatch(/ 3px 3px 0px/);
-      expect(box.startsWith("rgb")).toBe(true);
+    const stamp = await face(primary, "box-shadow");
+    expect(stamp).toMatch(/ 3px 3px 0px/);
+    expect(stamp.startsWith("rgb")).toBe(true);
+    // The other controls: a soft shadow (it has a blur) and no ink edge.
+    for (const control of [secondary, search, menu]) {
+      const soft = await face(control, "box-shadow");
+      expect(soft).not.toMatch(/ 3px 3px 0px/);
+      expect(soft).toMatch(/ 0px \d+px \d+px/);
+      expect(await face(control, "border-top-color")).not.toBe(ink);
     }
 
     // Pressed, the button goes down by 3 px onto its shadow.
@@ -90,6 +94,17 @@ for (const scheme of ["light", "dark"] as const) {
     await page.screenshot({ path: `docs/screenshots/mb/mb-04-${scheme}.png` });
   });
 }
+
+test("MB-04 the name of the bar takes the focus without a ring around it", async ({ page }) => {
+  await page.goto("/bar/n13001337602?c=u0nd9");
+  const name = page.getByRole("heading", { name: "Camparino in Galleria" });
+  await expect(name).toBeFocused();
+  expect(await css(name, "outline-style")).toBe("none");
+  await page.keyboard.press("Tab"); // the next control keeps its ring
+  expect(
+    await page.evaluate(() => getComputedStyle(document.activeElement as Element).outlineStyle),
+  ).toBe("solid");
+});
 
 test("MB-04 with prefers-reduced-motion the press changes shape but nothing animates", async ({
   page,

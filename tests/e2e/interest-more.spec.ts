@@ -56,7 +56,9 @@ async function pointOverPin(page: Page): Promise<{ x: number; y: number } | null
           canvas.dispatchEvent(
             new MouseEvent("mousemove", { clientX: x, clientY: y, bubbles: true }),
           );
-          if (canvas.style.cursor === "pointer") return { x, y };
+          // The controls lie over the map (SPEC 1.25): the point must be the map's, not theirs.
+          if (canvas.style.cursor === "pointer" && document.elementFromPoint(x, y) === canvas)
+            return { x, y };
         }
       return null;
     });
@@ -73,7 +75,7 @@ test("MI-01 a bar opened from a map pin has no origin, even after a bar link tha
   await expect(page).toHaveURL(/\/$/);
 
   await goToMilano(page);
-  // A tap on a cluster only zooms in: tap again until a bar opens.
+  // A tap on a cluster only zooms in, one on a price brings its card (SPEC 1.25): tap again until a bar opens.
   await expect(async () => {
     const point = await pointOverPin(page);
     expect(point).not.toBeNull();

@@ -20,7 +20,14 @@ test("MB-09 the receipt: rows with icon, date and confirmations; no inline style
   await expect(rows.filter({ hasText: "Spritz" }).locator(".price__meta")).toContainText(
     /\d{1,2} \w{3} \d{4} · 1 conferma/,
   );
-  for (const name of ["Confermo", "È cambiato", "Segnala un errore"])
+  // SPEC 1.25: «Confermo» is the check on the row, the other two are behind «Modifica o segnala».
+  await expect(rows.first().getByRole("button", { name: "Confermo" })).toBeVisible();
+  await expect(rows.first().getByRole("button", { name: "È cambiato" })).toHaveCount(0);
+  const more = rows.first().getByRole("button", { name: "Modifica o segnala" });
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await more.click();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  for (const name of ["È cambiato", "Segnala un errore"])
     await expect(rows.first().getByRole("button", { name })).toBeVisible();
   await expect(sheet.getByRole("link", { name: "Indicazioni" })).toBeVisible();
   await page.screenshot({ path: info.outputPath("mb-09-scontrino.png") });

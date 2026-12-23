@@ -281,6 +281,7 @@ async function walkEnglishViews(page: Page, check: (view: string) => Promise<voi
   const bar = page.getByRole("dialog", { name: "Camparino in Galleria" });
   await expect(bar).toBeVisible();
   await check("bar page");
+  await bar.getByRole("button", { name: "Edit or report" }).first().click(); // SPEC 1.25
   await bar.getByRole("button", { name: "Report an error" }).first().click();
   await expect(page.getByRole("dialog", { name: "Report an error" })).toBeVisible();
   await check("report");
@@ -351,6 +352,9 @@ async function leaks(page: Page): Promise<string[]> {
       );
       if (!ownText) continue;
       const label = `${el.tagName.toLowerCase()}.${el.className.split(" ")[0] ?? ""} "${el.textContent.trim().slice(0, 28)}"`;
+      // The cards of the map wait beside the screen, to be swiped in (SPEC 1.25): only the one in the middle counts.
+      const waiting = el.closest(".cards__list li")?.querySelector('[tabindex="-1"]');
+      if (waiting) continue;
       if (rect.left < -1 || rect.right > width + 1) out.push(`${label} is out of the screen`);
       // A scrolling box, or a line that ends with «…» on purpose, is not text running out of its box.
       const scrolls =

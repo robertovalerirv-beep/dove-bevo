@@ -398,6 +398,7 @@ test("M2-12 È cambiato opens the price step with bar, drink and band already ch
   await stubTurnstile(page);
   await page.goto("/bar/n13001337602?c=u0nd9"); // Camparino: beer 9,00 €
   const row = page.getByRole("listitem").filter({ hasText: "Birra media" });
+  await row.getByRole("button", { name: "Modifica o segnala" }).click(); // SPEC 1.25
   await row.getByRole("button", { name: "È cambiato" }).click();
   const sheet = page.getByRole("dialog", { name: "Camparino in Galleria" }).last();
   await expect(sheet).toContainText("Birra media");
@@ -419,6 +420,7 @@ test("M2-13 reporting uses closed reasons", async ({ page, browserName }) => {
   await page.goto(
     browserName === "webkit" ? "/bar/n13001337602?c=u0nd9" : "/bar/n5471678323?c=u0nd9",
   );
+  await page.getByRole("button", { name: "Modifica o segnala" }).first().click(); // SPEC 1.25
   await page.getByRole("button", { name: "Segnala un errore" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Segnala un errore" });
   for (const reason of [
@@ -455,6 +457,7 @@ test("a bar report from a cold start: Turnstile gets a widget that is still in t
   await page.goto(
     browserName === "webkit" ? "/bar/n13001337602?c=u0nd9" : "/bar/n5471678323?c=u0nd9",
   );
+  await page.getByRole("button", { name: "Modifica o segnala" }).first().click(); // SPEC 1.25
   await page.getByRole("button", { name: "Segnala un errore" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Segnala un errore" });
   await dialog.getByRole("radio", { name: "Bar chiuso definitivamente" }).check();

@@ -47,6 +47,17 @@ export interface VenuePoint {
   stale: boolean;
 }
 
+/**
+ * How the marks without a price look and how the chosen one lands (SPEC 1.25): quiet, so the prices are
+ * what is seen. The native apps' build puts their own values back (mobile-apps/web/build-contract.mjs).
+ */
+const LOOK = {
+  cluster: { fill: "--surface", text: "--ink", stroke: "--map-quiet", width: 1.5 },
+  dot: { fill: "--map-quiet", stroke: "--surface", radius: 4, width: 1 },
+  /** Pixels the crown cork falls when a bar is chosen; 0 = it is simply there. */
+  drop: 14,
+};
+
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Reads a design token: map overlays use the light price tokens in both themes (MASTER). */
@@ -112,27 +123,30 @@ function pinName(tier: Tier, stale: boolean, label: string): string {
 
 const theme = currentTheme;
 
-/** Draws a price pill (glyph + price in Geist Mono) on a canvas, once per distinct pin (MASTER). */
+/**
+ * Draws a price pill (glyph + price in Geist Mono) on a canvas, once per distinct pin (MASTER). Only
+ * «Affare» has the ink border and the hard shadow: it is the pin to notice (SPEC 1.25). The others lie
+ * softly on the map; a price to confirm is dashed and flat.
+ */
 function pinImage(tier: Tier, stale: boolean, label: string): ImageData {
   const text = `${GLYPH[tier]}${GLYPH[tier] ? " " : ""}${label}`;
   const font = `${stale ? "italic " : ""}700 ${String(PIN_FONT_SIZE)}px ${token("--font-mono")}`;
   const probe = document.createElement("canvas").getContext("2d");
   if (probe) probe.font = font;
   const textWidth = probe ? probe.measureText(text).width : text.length * 9;
-  const shadow = stale ? 0 : 3; // --shadow-stampa
-  const w = Math.ceil(textWidth + 24 + shadow);
-  const h = PIN_HEIGHT + shadow;
+  const strong = tier === "affare" && !stale;
+  const pad = 5; // room for either shadow, the same on every side: the pill stays centred on its bar
+  const pillW = Math.ceil(textWidth + 22);
   const canvas = document.createElement("canvas");
-  canvas.width = w * PIN_RATIO;
-  canvas.height = h * PIN_RATIO;
+  canvas.width = (pillW + 2 * pad) * PIN_RATIO;
+  canvas.height = (PIN_HEIGHT + 2 * pad) * PIN_RATIO;
   const ctx = canvas.getContext("2d");
   if (!ctx) return new ImageData(canvas.width, canvas.height);
   ctx.scale(PIN_RATIO, PIN_RATIO);
   const ink = token("--ink");
-  const fill = tier === "neutro" ? token("--map-pill-bg") : token(`--${tier}`);
-  const on = tier === "neutro" ? token("--map-pill-text") : token(`--on-${tier}`);
-  const pill = (x: number, y: number) => {
-    const [x0, y0, x1, y1] = [x + 1, y + 1, x + w - shadow - 1, y + PIN_HEIGHT - 1];
+  const pill = (shift: number) => {
+    const [x0, y0] = [pad + 1 + shift, pad + 1 + shift];
+    const [x1, y1] = [x0 + pillW - 2, y0 + PIN_HEIGHT - 2];
     const r = (y1 - y0) / 2;
     ctx.beginPath();
     // Arcs instead of roundRect(): missing before Safari 16.
@@ -143,23 +157,36 @@ function pinImage(tier: Tier, stale: boolean, label: string): ImageData {
     ctx.arcTo(x0, y0, x1, y0, r);
     ctx.closePath();
   };
-  if (shadow) {
-    pill(shadow, shadow);
+  if (strong) {
+    pill(3); // --shadow-stampa
     ctx.fillStyle = ink;
     ctx.fill();
   }
-  pill(0, 0);
-  ctx.fillStyle = fill;
+  pill(0);
+  ctx.fillStyle = tier === "neutro" ? token("--map-pill-bg") : token(`--${tier}`);
+  if (!strong && !stale) {
+    ctx.shadowColor = token("--pin-shadow");
+    ctx.shadowBlur = 4 * PIN_RATIO; // canvas shadows are in device pixels, not scaled
+    ctx.shadowOffsetY = PIN_RATIO;
+  }
   ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = ink;
-  ctx.setLineDash(stale ? [4, 3] : []);
-  ctx.stroke();
+  ctx.shadowColor = "transparent";
+  if (strong || stale) {
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = ink;
+    ctx.setLineDash(stale ? [4, 3] : []);
+    ctx.stroke();
+  } else {
+    // A thin edge: by night a soft shadow does not part a dark pill from the dark map.
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = token("--map-quiet");
+    ctx.stroke();
+  }
   ctx.font = font;
-  ctx.fillStyle = on;
+  ctx.fillStyle = tier === "neutro" ? token("--map-pill-text") : token(`--on-${tier}`);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, (w - shadow) / 2, PIN_HEIGHT / 2 + 1);
+  ctx.fillText(text, pad + pillW / 2, pad + PIN_HEIGHT / 2 + 1);
   return ctx.getImageData(0, 0, canvas.width, canvas.height);
 }
 
@@ -280,9 +307,6 @@ export class VenueMap {
 
   private addLayers() {
     const map = this.map;
-    const ink = token("--ink");
-    const bg = token("--bg");
-    const border = token("--map-pill-border");
     const dotFill = token("--map-pill-bg");
     const empty = { type: "FeatureCollection" as const, features: [] };
     // Bars without a price are clustered; priced bars never are, so prices stay readable wherever
@@ -304,9 +328,9 @@ export class VenueMap {
       source: "venues",
       filter: isCluster,
       paint: {
-        "circle-color": ink,
-        "circle-stroke-color": border,
-        "circle-stroke-width": 2,
+        "circle-color": token(LOOK.cluster.fill),
+        "circle-stroke-color": token(LOOK.cluster.stroke),
+        "circle-stroke-width": LOOK.cluster.width,
         "circle-radius": ["step", ["get", "point_count"], 14, 20, 17, 100, 20],
       },
     });
@@ -324,7 +348,7 @@ export class VenueMap {
         "text-allow-overlap": true,
         "text-ignore-placement": true,
       },
-      paint: { "text-color": bg },
+      paint: { "text-color": token(LOOK.cluster.text) },
     });
     map.addLayer({
       id: "venue-dot",
@@ -333,10 +357,10 @@ export class VenueMap {
       source: "venues",
       filter: isVenue,
       paint: {
-        "circle-radius": 5,
-        "circle-color": dotFill,
-        "circle-stroke-color": border,
-        "circle-stroke-width": 2,
+        "circle-radius": LOOK.dot.radius,
+        "circle-color": token(LOOK.dot.fill),
+        "circle-stroke-color": token(LOOK.dot.stroke),
+        "circle-stroke-width": LOOK.dot.width,
       },
     });
     // Where "Vicino a me" found the device (D-33): a small dot under the prices, drawn here only.
@@ -406,6 +430,7 @@ export class VenueMap {
       map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
     }
     map.on("click", "cluster-hit", (e) => {
+      if (this.barAt(e.point)) return; // a bar was tapped, not the circle beside it
       const id = e.features?.[0]?.properties.cluster_id as number | undefined;
       const source = map.getSource<GeoJSONSource>("venues");
       if (id === undefined || !source) return;
@@ -429,10 +454,24 @@ export class VenueMap {
     };
   }
 
-  onMove(listener: (view: MapView) => void) {
-    this.map.on("moveend", () => {
-      listener(this.view());
+  /** `byCard` is true when the move was asked by a card of the map (`glideTo`), not by a person. */
+  onMove(listener: (view: MapView, byCard: boolean) => void) {
+    this.map.on("moveend", (e) => {
+      listener(this.view(), "card" in e);
     });
+  }
+
+  /**
+   * To the bar of the card just swiped: same zoom, `offsetY` pixels off the middle (the free part of the
+   * map). The move carries `card`, so the list of cards is not made again while it is being swiped.
+   */
+  glideTo(lat: number, lon: number, offsetY: number) {
+    this.showPlace(null);
+    this.moveId++; // a flight still under way must not come back to its own target
+    this.map.easeTo(
+      { center: [lon, lat], offset: [0, offsetY], duration: reducedMotion() ? 0 : 350 },
+      { card: true },
+    );
   }
 
   /**
@@ -499,12 +538,31 @@ export class VenueMap {
   }
 
   onVenueClick(listener: (key: string, cell: string) => void) {
-    for (const layer of ["venue-hit", "price-hit"]) {
-      this.map.on("click", layer, (e) => {
-        const props = e.features?.[0]?.properties;
-        if (props) listener(String(props.key), String(props.cell));
-      });
+    this.map.on("click", (e) => {
+      const bar = this.barAt(e.point);
+      if (bar) listener(bar.key, bar.cell);
+    });
+  }
+
+  /**
+   * The one bar under a tap: the 48 px targets of neighbours overlap, so a price comes before a dot and
+   * the nearest before the others.
+   */
+  private barAt(point: { x: number; y: number }): VenuePoint | undefined {
+    for (const layer of ["price-hit", "venue-hit"]) {
+      const hits = this.map
+        .queryRenderedFeatures([point.x, point.y], { layers: [layer] })
+        .map((f) => String(f.properties.key));
+      const away = (p: VenuePoint) => {
+        const at = this.map.project([p.lon, p.lat]);
+        return Math.hypot(at.x - point.x, at.y - point.y);
+      };
+      const [nearest] = this.points
+        .filter((p) => hits.includes(p.key))
+        .sort((a, b) => away(a) - away(b));
+      if (nearest) return nearest;
     }
+    return undefined;
   }
 
   private points: VenuePoint[] = [];
@@ -525,6 +583,26 @@ export class VenueMap {
   setSelected(key: string | null) {
     this.selectedKey = key;
     this.applySelected();
+    const chosen = key !== null && key !== this.landed;
+    this.landed = key;
+    if (chosen && LOOK.drop && !reducedMotion()) this.dropCork();
+  }
+
+  /** The bar whose cork has already come down: drawing it again does not repeat the movement. */
+  private landed: string | null = null;
+
+  /** The crown cork lands on its bar: from a little above, without a transition, then down with one. */
+  private dropCork() {
+    const map = this.map;
+    const lift = (y: number, duration: number) => {
+      if (!map.getLayer("venue-selected")) return;
+      map.setPaintProperty("venue-selected", "icon-translate-transition", { duration, delay: 0 });
+      map.setPaintProperty("venue-selected", "icon-translate", [0, y]);
+    };
+    lift(-LOOK.drop, 0);
+    map.once("render", () => {
+      lift(0, 260);
+    });
   }
 
   private applySelected() {

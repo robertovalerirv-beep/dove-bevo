@@ -36,6 +36,8 @@ export const it = {
     busy: "Il servizio è molto richiesto, riprova più tardi.",
     coverage: (withPrice: number, total: number) =>
       `${String(withPrice)} bar su ${String(total)} qui hanno un prezzo`,
+    /** The cards at the bottom of the map (SPEC 1.25, D-39). */
+    cards: "Bar con un prezzo, dal più economico",
     legend: "Legenda dei prezzi",
     tiers: { affare: "Affare", giusto: "Giusto", salato: "Salato" },
     drinks: "Drink",
@@ -161,7 +163,7 @@ export const it = {
     seenHere: "Prezzi già visti qui",
     seenHelp: "Tocca un prezzo per metterlo nel campo, poi Salva.",
     zoneRange: (min: string, max: string, median: string) =>
-      `In zona va da ${min} a ${max} €, mediana ${median} €`,
+      `In zona va da ${min} a ${max}\u00a0€, mediana ${median}\u00a0€`,
     confirmedSame: "Grazie, il prezzo inserito da te conferma il prezzo che era già presente.",
     verifying: "Un attimo, verifico che tu non sia un robot…",
     pendingBar: "Nuovo, da confermare",
@@ -195,6 +197,7 @@ export const it = {
     alreadyConfirmed: "Già confermato",
     alreadyHelp:
       "Ogni persona conta una volta sola, e chi ha inserito il prezzo non può confermarlo: serve la conferma di qualcun altro.",
+    more: "Modifica o segnala",
     changed: "È cambiato",
     report: "Segnala un errore",
     addHere: "Aggiungi un prezzo qui",

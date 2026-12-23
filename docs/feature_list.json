@@ -823,35 +823,35 @@
     "milestone": "MP",
     "descrizione": "Mappa a tutto schermo",
     "verifica": "e2e Chromium e WebKit, 390×844, 360 e 320 px, nei due temi: la mappa è alta e larga quanto lo schermo; ricerca, drink, «Vicino a me», lingua, Elenco, stato, attribuzioni e i due tasti stanno sopra la mappa, dentro lo schermo e senza coprirsi; target ≥ 48 px; un tocco tra i controlli arriva alla mappa; nessuno scorrimento orizzontale; all'apertura la foto ha la larghezza dello schermo e i bordi in alto e in basso sfumano; axe senza violazioni; screenshot",
-    "passes": false
+    "passes": true
   },
   {
     "id": "MP-02",
     "milestone": "MP",
     "descrizione": "Schede dei bar con un prezzo",
     "verifica": "unit + e2e Chromium e WebKit 390×844: da zoom 13 le schede sono i bar visibili con un prezzo dei drink scelti, al massimo 20, dal prezzo più basso (a parità il più recente), senza precedenza ai gestori verificati; ognuna dice nome, indirizzo, prezzo con gradino (D-12) e, con ≥ 5 prezzi, il righello della zona; cambiando drink cambiano; nessuna scheda e nessuna frase dove non ci sono prezzi, sotto zoom 13, mentre si piazza un bar nuovo e su schermi alti meno di 500 px; il codice è un file a richiesta, shell ≤ 50 KB gzip; axe senza violazioni nei due temi",
-    "passes": false
+    "passes": true
   },
   {
     "id": "MP-03",
     "milestone": "MP",
     "descrizione": "Scheda e segnaposto sono legati",
     "verifica": "e2e Chromium e WebKit 390×844: scorrere una scheda (gesto o frecce) porta la mappa su quel bar, che diventa il tappo, nella parte di mappa libera; l'ordine delle schede non cambia mentre si scorre e la mappa si ferma da sola; toccare un segnaposto con il prezzo porta al centro la sua scheda senza muovere la mappa, un bar senza prezzo apre lo scontrino; un tocco sulla scheda al centro apre lo scontrino e chiudendolo si torna a quella scheda; scorrere non genera `venue_viewed`; senza posizione «Aggiungi prezzo» propone per primo il bar scelto",
-    "passes": false
+    "passes": true
   },
   {
     "id": "MP-04",
     "milestone": "MP",
     "descrizione": "Scontrino che sale e si trascina",
     "verifica": "e2e Chromium e WebKit 390×844: lo scontrino entra dal basso e si chiude con la X, Esc e trascinando la maniglia verso il basso; un trascinamento corto lo rimette a posto; un tocco sulla X non è un trascinamento; una sola chiusura per gesto; con `prefers-reduced-motion` compare e sparisce subito; il bar cercato resta sopra lo scontrino anche durante l'animazione (7.6)",
-    "passes": false
+    "passes": true
   },
   {
     "id": "MP-05",
     "milestone": "MP",
     "descrizione": "Righello della zona e prezzo appena salvato",
     "verifica": "unit + e2e: con ≥ 5 prezzi il righello mette il prezzo tra minimo e massimo della cella con il segno della mediana, senza uscire dai bordi, e nel passo Prezzo segue le cifre scritte; sotto 5 prezzi non c'è; il testo dice gli stessi numeri (mai solo il disegno); dopo `Salva` la riga del prezzo inserito si evidenzia una volta",
-    "passes": false
+    "passes": true
   },
   {
     "id": "M5-01",

@@ -27,6 +27,12 @@ const bottomOf = (selector: string, within: ParentNode) =>
     .filter((r) => r.height > 0)
     .reduce((max, r) => Math.max(max, r.bottom), 0);
 
+/**
+ * Top edge of a sheet at rest: `offsetTop` is its place in the layout, which the slide does not change,
+ * so an aim taken half way does not put the bar under it (SPEC 1.25).
+ */
+export const sheetTop = (sheet: HTMLElement) => sheet.offsetTop;
+
 /** The offset above the open bar page, as the page is now; 0 before the map is on the page. */
 export function freeOffset(): number {
   const map = document.querySelector<HTMLElement>(".map");
@@ -38,6 +44,6 @@ export function freeOffset(): number {
   let freeBottom = attribution ? attribution.getBoundingClientRect().top : box.bottom;
   const sheets = document.querySelectorAll<HTMLElement>("dialog.sheet[open]");
   const sheet = sheets[sheets.length - 1];
-  if (sheet) freeBottom = Math.min(freeBottom, sheet.getBoundingClientRect().top);
+  if (sheet) freeBottom = Math.min(freeBottom, sheetTop(sheet));
   return offsetToFree(box.top, box.bottom, freeTop, Math.min(freeBottom, box.bottom));
 }

@@ -63,6 +63,7 @@
   --map-pill-text: #1b1611;
   --map-pill-border: #1b1611;
   --map-focus: #1f4fff;
+  --map-quiet: #7e766d;
 
   --font-sans: "Bricolage Grotesque", "Bricolage Fallback", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -136,6 +137,8 @@
   --ease-bounce: cubic-bezier(0.3, 1.6, 0.5, 1);
   --error: var(--spritz-text);
   --shadow-sheet: 0 -2px 16px rgb(0 0 0 / 0.18);
+  --shadow-float: 0 1px 2px rgb(27 22 17 / 0.12), 0 6px 20px rgb(27 22 17 / 0.16);
+  --pin-shadow: rgb(27 22 17 / 0.35);
   --color-backdrop: rgb(27 22 17 / 0.45);
 }
 
@@ -167,7 +170,10 @@
   --map-label: #a89c8e;
   --shadow-stampa: 3px 3px 0 #000000;
   --shadow-premuto: 0 0 0 #000000;
+  --map-quiet: #9a9186;
   --shadow-sheet: 0 -2px 16px rgb(0 0 0 / 0.5);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px rgb(0 0 0 / 0.45);
+  --pin-shadow: rgb(0 0 0 / 0.6);
   --color-backdrop: rgb(0 0 0 / 0.6);
 }
 

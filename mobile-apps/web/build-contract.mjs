@@ -3,8 +3,8 @@ import ts from "typescript";
 /* global structuredClone */
 
 const PINS = {
-  app: "ddc51436afa68e3d59b56b648c69d5fa895ce16da3789fa92c295ab733601643",
-  map: "19f6aac235427d40f07713a26dcce4edddda0c489369750636bed82844337a78",
+  app: "3b716cfb854637bd6c0c9249f679dc5aec1ba3a1e517aa9a3ca0aedd28f7f527",
+  map: "2e0ad23654c9260ec26c85968d5086e40768f02eb211bb6f62cd624968fdb074",
 };
 const normalized = (source) => source.replaceAll("\r\n", "\n");
 function pinned(source, name) {
@@ -37,6 +37,8 @@ export function transformApp(source) {
     "useState<string[]>([DEFAULT_DRINK])",
     "useState<string[]>(mobileInitialDrinks())",
   );
+  // The cards over the map (SPEC 1.25, D-39) are the website's: here a pin opens the bar, as before.
+  result = once(result, "const WITH_CARDS = true as boolean;", "const WITH_CARDS = false;");
   // Home is the map's responsive Italy overview, never a deep-linked or searched city.
   result = once(
     result,
@@ -203,6 +205,18 @@ export function transformMap(source, styleURLExpression) {
     "{ return mobilePinImage(tier, stale, label); }" +
     result.slice(declaration.body.end);
   result = once(result, "MAP_STYLES[theme()]", styleURLExpression);
+  // The quieter circles and dots and the falling cork are the website's look (SPEC 1.25, ADR 0058).
+  result = once(
+    result,
+    'cluster: { fill: "--surface", text: "--ink", stroke: "--map-quiet", width: 1.5 },',
+    'cluster: { fill: "--ink", text: "--bg", stroke: "--map-pill-border", width: 2 },',
+  );
+  result = once(
+    result,
+    'dot: { fill: "--map-quiet", stroke: "--surface", radius: 4, width: 1 },',
+    'dot: { fill: "--map-pill-bg", stroke: "--map-pill-border", radius: 5, width: 2 },',
+  );
+  result = once(result, "  drop: 14,", "  drop: 0,");
   // Keep the static preview until the first tiles have actually settled, with a bounded retry.
   result = once(
     result,

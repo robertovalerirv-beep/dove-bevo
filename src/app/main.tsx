@@ -1,6 +1,7 @@
 import { render } from "preact";
 import "./styles/base.css";
 import "./styles/app.css";
+import "./styles/site.css"; // the website only: the native apps import the two above (SPEC 1.25, ADR 0058)
 import { App } from "./app";
 import { listenForInstall } from "./lib/install";
 import { track } from "./lib/events";

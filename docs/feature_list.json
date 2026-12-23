@@ -185,7 +185,7 @@
     "id": "M1-16",
     "milestone": "M1",
     "descrizione": "La mappa non cambia mai altezza né si muove da sola",
-    "verifica": "e2e Chromium e WebKit 390×844: l'altezza della mappa e della barra è identica con Birra, Spritz e Negroni scelti nel menu dei drink (zona con e senza prezzi); a ogni zoom da 13 in su (con Spritz e Negroni) nessun ridimensionamento della mappa durante lo zoom e, a riposo, nessun ridimensionamento né cambio di centro o zoom per 2 s; il test fallisce sul codice con la barra che cambia altezza",
+    "verifica": "e2e Chromium e WebKit 390×844: l'altezza della mappa e della barra è identica con Birra, Spritz e Negroni scelti nel menu dei drink (zona con e senza prezzi); a ogni zoom da 13 in su (con Spritz e Negroni) nessun ridimensionamento della mappa durante lo zoom e, a riposo, nessun ridimensionamento né cambio di centro o zoom per 2 s; il test fallisce sul codice con la barra che cambia altezza; (SPEC 1.25) la mappa è alta quanto lo schermo e l'arrivo o la scomparsa delle schede non la ridimensiona né la muove",
     "passes": true
   },
   {
@@ -486,7 +486,7 @@
     "id": "MB-04",
     "milestone": "MB",
     "descrizione": "Controlli del kit",
-    "verifica": "e2e: bottoni, chip e campi con bordo `ink` 2 px e ombra `shadow-stampa`, premuti scendono di 3 px; focus a 3 px con 2 px di distanza su ogni elemento interattivo; con `prefers-reduced-motion` nessuna animazione; screenshot 390×844 nei due temi",
+    "verifica": "e2e: tasto principale con bordo `ink` 2 px e ombra `shadow-stampa`, premuto scende di 3 px; gli altri controlli della mappa con ombra morbida `shadow-float` (SPEC 1.25), senza ombra dura; campi con bordo `ink` 2 px; focus a 3 px con 2 px di distanza su ogni elemento interattivo da tastiera e nessun anello sui titoli messi a fuoco dal codice (nome del bar); con `prefers-reduced-motion` nessuna animazione; screenshot 390×844 nei due temi",
     "passes": true
   },
   {
@@ -507,7 +507,7 @@
     "id": "MB-07",
     "milestone": "MB",
     "descrizione": "Pin e legenda",
-    "verifica": "unit + e2e: gradino, glifo e prezzo corretti rispetto alla mediana (D-12); neutro sotto 5 prezzi; bordo tratteggiato oltre 90 giorni; tappo quando selezionato; HH come D-13; legenda solo con colori attivi; interazione peggiore ≤ 200 ms con 300 pin (misura in PROGRESS)",
+    "verifica": "unit + e2e: gradino, glifo e prezzo corretti rispetto alla mediana (D-12); neutro sotto 5 prezzi; bordo tratteggiato oltre 90 giorni; tappo quando selezionato (scheda aperta o, dalla SPEC 1.25, scheda scelta in basso); ombra dura solo sui prezzi «Affare»; gruppi dei bar senza prezzo chiari, con il solo numero; HH come D-13; legenda solo con colori attivi; interazione peggiore ≤ 200 ms con 300 pin (misura in PROGRESS)",
     "passes": true
   },
   {
@@ -521,7 +521,7 @@
     "id": "MB-09",
     "milestone": "MB",
     "descrizione": "Scheda bar come scontrino",
-    "verifica": "e2e: righe per drink con icona, data e conferme in `meta`, al massimo 5 righe poi \"Vedi tutti\"; \"In verifica\" (D-10), \"Confermo\", \"È cambiato\", \"Indicazioni\", \"Segnala un errore\" invariati; nessun attributo `style` nell'HTML servito",
+    "verifica": "e2e: righe per drink con icona, data e conferme in `meta`, al massimo 5 righe poi \"Vedi tutti\"; \"In verifica\" (D-10), \"Confermo\" in un tocco sulla riga, \"È cambiato\" e \"Segnala un errore\" sotto \"Modifica o segnala\" (SPEC 1.25), \"Indicazioni\" invariato; nessun attributo `style` nell'HTML servito",
     "passes": true
   },
   {
@@ -549,7 +549,7 @@
     "id": "MB-13",
     "milestone": "MB",
     "descrizione": "Zona senza prezzi e barra della mappa a due tasti (D-28)",
-    "verifica": "e2e: la barra ha sempre e solo \"Aggiungi prezzo\" e \"Aggiungi locale\" in una riga, con la stessa altezza anche nella zona senza prezzi; nessuna frase di invito nella zona senza prezzi (\"Qui nessuno ha ancora segnato un prezzo\" non compare in nessun punto); l'icona \"Elenco\" è sulla mappa, 48×48 px, senza sovrapporsi a stato e attribuzioni, nei due temi; nessun \"Manda la mappa a un amico\"",
+    "verifica": "e2e: i tasti in basso, sopra la mappa a tutto schermo (SPEC 1.25), sono sempre e solo \"Aggiungi prezzo\" e \"Aggiungi locale\" in una riga, con la stessa altezza e nello stesso punto anche nella zona senza prezzi, dove non ci sono schede; nessuna frase di invito nella zona senza prezzi (\"Qui nessuno ha ancora segnato un prezzo\" non compare in nessun punto); l'icona \"Elenco\" è sulla mappa, 48×48 px, senza sovrapporsi a stato e attribuzioni, nei due temi; nessun \"Manda la mappa a un amico\"",
     "passes": true
   },
   {
@@ -570,7 +570,7 @@
     "id": "MB-16",
     "milestone": "MB",
     "descrizione": "Logo e icone dell'app",
-    "verifica": "build: PNG 192, 512 e maskable generati da `dovebevo-icona-app.svg` con uno script Playwright; favicon SVG dal simbolo; simbolo sulla mappa e logo orizzontale in `/privacy` e `/regole`",
+    "verifica": "build: PNG 192, 512 e maskable generati da `dovebevo-icona-app.svg` con uno script Playwright; favicon SVG dal simbolo; logo orizzontale in `/privacy` e `/regole`; dalla SPEC 1.25 nessun simbolo sulla mappa",
     "passes": true
   },
   {
@@ -724,7 +724,7 @@
     "id": "ME-02",
     "milestone": "ME",
     "descrizione": "Menu della lingua in alto a sinistra",
-    "verifica": "e2e Chromium e WebKit 390×844: bottone «IT/EN» da 48×48 px in alto a sinistra, di fronte all'Elenco; la riga di stato parte dopo di lui e va a capo senza coprire l'Elenco; altezza della mappa, centro e zoom non cambiano (M1-16); scegliendo English la mappa resta aperta e dov'era; tastiera ed Esc; axe senza violazioni nei due temi; in `/privacy` e `/regole` il menu è nell'intestazione della pagina",
+    "verifica": "e2e Chromium e WebKit 390×844: bottone «IT/EN» da 48×48 px in alto a sinistra, di fronte all'Elenco; la riga di stato sta tra i due e va a capo senza coprirli; altezza della mappa, centro e zoom non cambiano (M1-16); scegliendo English la mappa resta aperta e dov'era; tastiera ed Esc; axe senza violazioni nei due temi; in `/privacy` e `/regole` il menu è nell'intestazione della pagina",
     "passes": true
   },
   {
@@ -817,6 +817,41 @@
     "descrizione": "Nessun dato personale e sito pubblico invariato",
     "verifica": "unit/sec: `venue_daily` ha solo giorno, chiave, cella e somme, nessun IP, sessione o hash; `PRIVACY-NOTES.md` e `/privacy` (italiano e inglese) dicono che le aperture e i tocchi su «Indicazioni» sono contati per bar e per giorno in forma anonima; Elenco, pin, ricerca, scheda e ordine dei gestori verificati invariati (test esistenti verdi); shell ≤ 50 KB gzip; nessuna dipendenza nuova",
     "passes": true
+  },
+  {
+    "id": "MP-01",
+    "milestone": "MP",
+    "descrizione": "Mappa a tutto schermo",
+    "verifica": "e2e Chromium e WebKit, 390×844, 360 e 320 px, nei due temi: la mappa è alta e larga quanto lo schermo; ricerca, drink, «Vicino a me», lingua, Elenco, stato, attribuzioni e i due tasti stanno sopra la mappa, dentro lo schermo e senza coprirsi; target ≥ 48 px; un tocco tra i controlli arriva alla mappa; nessuno scorrimento orizzontale; all'apertura la foto ha la larghezza dello schermo e i bordi in alto e in basso sfumano; axe senza violazioni; screenshot",
+    "passes": false
+  },
+  {
+    "id": "MP-02",
+    "milestone": "MP",
+    "descrizione": "Schede dei bar con un prezzo",
+    "verifica": "unit + e2e Chromium e WebKit 390×844: da zoom 13 le schede sono i bar visibili con un prezzo dei drink scelti, al massimo 20, dal prezzo più basso (a parità il più recente), senza precedenza ai gestori verificati; ognuna dice nome, indirizzo, prezzo con gradino (D-12) e, con ≥ 5 prezzi, il righello della zona; cambiando drink cambiano; nessuna scheda e nessuna frase dove non ci sono prezzi, sotto zoom 13, mentre si piazza un bar nuovo e su schermi alti meno di 500 px; il codice è un file a richiesta, shell ≤ 50 KB gzip; axe senza violazioni nei due temi",
+    "passes": false
+  },
+  {
+    "id": "MP-03",
+    "milestone": "MP",
+    "descrizione": "Scheda e segnaposto sono legati",
+    "verifica": "e2e Chromium e WebKit 390×844: scorrere una scheda (gesto o frecce) porta la mappa su quel bar, che diventa il tappo, nella parte di mappa libera; l'ordine delle schede non cambia mentre si scorre e la mappa si ferma da sola; toccare un segnaposto con il prezzo porta al centro la sua scheda senza muovere la mappa, un bar senza prezzo apre lo scontrino; un tocco sulla scheda al centro apre lo scontrino e chiudendolo si torna a quella scheda; scorrere non genera `venue_viewed`; senza posizione «Aggiungi prezzo» propone per primo il bar scelto",
+    "passes": false
+  },
+  {
+    "id": "MP-04",
+    "milestone": "MP",
+    "descrizione": "Scontrino che sale e si trascina",
+    "verifica": "e2e Chromium e WebKit 390×844: lo scontrino entra dal basso e si chiude con la X, Esc e trascinando la maniglia verso il basso; un trascinamento corto lo rimette a posto; un tocco sulla X non è un trascinamento; una sola chiusura per gesto; con `prefers-reduced-motion` compare e sparisce subito; il bar cercato resta sopra lo scontrino anche durante l'animazione (7.6)",
+    "passes": false
+  },
+  {
+    "id": "MP-05",
+    "milestone": "MP",
+    "descrizione": "Righello della zona e prezzo appena salvato",
+    "verifica": "unit + e2e: con ≥ 5 prezzi il righello mette il prezzo tra minimo e massimo della cella con il segno della mediana, senza uscire dai bordi, e nel passo Prezzo segue le cifre scritte; sotto 5 prezzi non c'è; il testo dice gli stessi numeri (mai solo il disegno); dopo `Salva` la riga del prezzo inserito si evidenzia una volta",
+    "passes": false
   },
   {
     "id": "M5-01",

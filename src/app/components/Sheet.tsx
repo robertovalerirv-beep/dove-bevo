@@ -34,11 +34,13 @@ const FLICK = { px: 30, speed: 0.5 };
 /** Under this a press is a tap, not a drag. */
 const DRAG_START = 6;
 
-/** Milliseconds of the way out: only the website's CSS gives them (SPEC 1.25); elsewhere it closes at once. */
-function leaveMs(dialog: HTMLElement): number {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;
-  return Number.parseFloat(getComputedStyle(dialog).getPropertyValue("--sheet-leave")) || 0;
-}
+/** Only the website's CSS gives the sheets a way out, and with it the drag (SPEC 1.25). */
+const wayOut = (dialog: HTMLElement) =>
+  Number.parseFloat(getComputedStyle(dialog).getPropertyValue("--sheet-leave")) || 0;
+
+/** Milliseconds of the way out; 0 closes at once. With reduced motion the drag stays, the slide does not. */
+const leaveMs = (dialog: HTMLElement) =>
+  matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : wayOut(dialog);
 
 /** Bottom sheet on a native modal <dialog>: focus trap, Esc and inert background for free. */
 export function Sheet({
@@ -54,6 +56,7 @@ export function Sheet({
 }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const leaving = useRef(false);
+  const timer = useRef(0);
   const drag = useRef<{ id: number; y: number; at: number; moved: boolean } | null>(null);
 
   /** The sheet goes out the way it came, then the page is told; once per gesture. */
@@ -74,10 +77,10 @@ export function Sheet({
       ],
       { duration: ms, easing: "ease-in", fill: "forwards" },
     );
-    window.setTimeout(() => {
+    timer.current = window.setTimeout(() => {
       onClose();
       // Still here a moment later (the page kept it open): it must be seen again.
-      window.setTimeout(() => {
+      timer.current = window.setTimeout(() => {
         out.cancel();
         dialog.style.transform = "";
         delete dialog.dataset.leaving;
@@ -93,7 +96,7 @@ export function Sheet({
         onPointerDown: (e: PointerEvent) => {
           const dialog = ref.current;
           if (!dialog || leaving.current || !e.isPrimary || e.button !== 0) return;
-          if ((e.target as Element).closest("button, a") || !leaveMs(dialog)) return;
+          if ((e.target as Element).closest("button, a") || !wayOut(dialog)) return;
           drag.current = { id: e.pointerId, y: e.clientY, at: e.timeStamp, moved: false };
           // From now on every move is this strip's: a quick mouse would be off it before the drag starts.
           (e.currentTarget as Element).setPointerCapture(e.pointerId);
@@ -140,6 +143,8 @@ export function Sheet({
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (dialog && !dialog.open) dialog.showModal();
     return () => {
+      // Gone while it was on its way out (the Back button): the page must not be closed a second time.
+      window.clearTimeout(timer.current);
       dialog?.close();
       if (opener?.isConnected) opener.focus();
     };

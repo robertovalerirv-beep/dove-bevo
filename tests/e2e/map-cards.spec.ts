@@ -162,6 +162,48 @@ test("MP-02 the cards: the priced bars of the view, cheapest first, with step an
   await expect(cards(page)).toHaveCount(0);
 });
 
+test("MP-02 after a swipe, other drinks list the bars that are on the screen now", async ({
+  page,
+}) => {
+  await wine(page);
+  await middle(page).focus();
+  await page.keyboard.press("End"); // the map goes to the last bar, north of where it was
+  await atRest(page);
+  await chooseDrinks(page, "Spritz");
+  await expect(links(page).first()).toBeAttached();
+  const map = await rect(mapRegion(page));
+  const seen = (await mapRegion(page).getAttribute("data-prices-shown"))?.split("|") ?? [];
+  expect(seen.length).toBeGreaterThan(0);
+  expect(await links(page).count()).toBeGreaterThanOrEqual(seen.length);
+  await chooseDrinks(page, "Calice di vino");
+  for (const bar of [JARDIN, MARTINI]) {
+    const at = await onScreen(page, bar);
+    const inside = at.x > 0 && at.x < map.width && at.y > 0 && at.y < map.height;
+    if (inside) expect(await keysOf(page)).toContain(bar.key);
+  }
+});
+
+test("MP-02 M1-16 no cards under zoom 13; cards coming and going do not move the map", async ({
+  page,
+}) => {
+  await wine(page);
+  const centre = await mapRegion(page).getAttribute("data-center");
+  await chooseDrinks(page, "Negroni"); // no cards
+  await expect(cards(page)).toHaveCount(0);
+  await chooseDrinks(page, "Calice di vino"); // cards again
+  await expect(cards(page)).toBeVisible();
+  await page.waitForTimeout(600);
+  expect(await mapRegion(page).getAttribute("data-center")).toBe(centre);
+  expect(await rect(mapRegion(page))).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+
+  await page.mouse.move(195, 420);
+  await expect(async () => {
+    await page.mouse.wheel(0, 300);
+    await expect(page.getByTestId("map-status")).toContainText("Avvicinati", { timeout: 1_000 });
+  }).toPass();
+  await expect(cards(page)).toHaveCount(0);
+});
+
 test("MP-02 a verified bar has no precedence among the cards", async ({ page }) => {
   await page.route("**/api/prices/u0nd9", async (route) => {
     const response = await route.fetch();
@@ -191,6 +233,10 @@ test("MP-02 no cards on a phone held sideways, nor while a new bar is being plac
   await page.getByRole("button", { name: "Avanti" }).click();
   await expect(page.getByTestId("pin-mark")).toBeVisible();
   await expect(cards(page)).toBeHidden();
+  // The panel lies over the map: the attributions stay above it (SPEC 2.8).
+  const panel = await rect(page.locator(".pin"));
+  const credits = await rect(page.locator(".map__attribution"));
+  expect(credits.y + credits.height).toBeLessThanOrEqual(panel.y + 0.5);
 });
 
 test("MP-03 swiping a card takes the map to its bar; the order stays, nothing is counted", async ({
@@ -271,6 +317,27 @@ test("MP-03 a pin with a price brings its card without moving the map; the card 
   await expect(middle(page)).toBeFocused();
 });
 
+test("MP-03 a pin without a price opens the bar at once", async ({ page }) => {
+  // The wine of Jardin alone is taken away: its pin is a dot like any other, close to nobody.
+  await page.route("**/api/prices/u0nd9", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { p: unknown[][] };
+    body.p = body.p.filter(([key]) => key !== JARDIN.key);
+    await route.fulfill({ response, json: body });
+  });
+  // Its page brings the map close enough for a dot of its own; closed, the map stays there.
+  await page.goto(`/bar/${JARDIN.key}?c=u0nd9`);
+  await expect(mapRegion(page)).toHaveAttribute("data-zoom", /^1[67]/);
+  await page.getByRole("button", { name: "Chiudi" }).click();
+  await expect(page.locator("dialog.sheet--bare")).toHaveCount(0);
+  await atRest(page);
+  await expect(async () => {
+    const dot = await onScreen(page, JARDIN); // a tap on a circle of bars moves the map closer
+    await page.mouse.click(dot.x, dot.y);
+    await expect(page).toHaveURL(new RegExp(`/bar/${JARDIN.key}\\?c=`), { timeout: 2_000 });
+  }).toPass();
+});
+
 test("MP-03 without a position «Aggiungi prezzo» starts from the bar of the chosen card", async ({
   page,
 }) => {
@@ -290,11 +357,11 @@ test("MP-04 the receipt comes up, follows the finger and closes once", async ({ 
   const open = async () => {
     await middle(page).click();
     await expect(sheet).toBeVisible();
-    await expect
-      .poll(() =>
-        sheet.evaluate((e) => e.getAnimations().filter((a) => a.playState === "running").length),
-      )
-      .toBe(0);
+    // Up and still: the way in has been played to its end, not «not started yet».
+    await sheet.evaluate(async (e) => {
+      await new Promise((frame) => requestAnimationFrame(frame));
+      await Promise.all(e.getAnimations().map((a) => a.finished));
+    });
   };
   const drag = async (px: number) => {
     const grip = await rect(sheet.locator(".sheet__grip"));
@@ -324,6 +391,8 @@ test("MP-04 the receipt comes up, follows the finger and closes once", async ({ 
   // A long one closes it, one step back in the history and no more.
   const length = await page.evaluate(() => history.length);
   await drag(220);
+  // On its way out it is still there, for the 200 ms of the slide.
+  expect(await sheet.evaluate((e) => e.getAnimations()[0]?.effect?.getTiming().duration)).toBe(200);
   await expect(sheet).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe("/");
   expect(await page.evaluate(() => history.length)).toBe(length);
@@ -332,6 +401,17 @@ test("MP-04 the receipt comes up, follows the finger and closes once", async ({ 
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe("/");
+
+  // Back while it is on its way out: one step, not two.
+  await open();
+  await sheet.evaluate((e) => {
+    e.querySelector<HTMLElement>(".sheet__x")?.click();
+    history.back(); // in the same instant, or the test would race with the 200 ms of the way out
+  });
+  await expect(sheet).toHaveCount(0);
+  await page.waitForTimeout(400);
+  expect(new URL(page.url()).pathname).toBe("/");
+  await expect(cards(page)).toBeVisible();
 
   // The X pressed twice in a hurry is still one closing.
   await open();
@@ -350,6 +430,15 @@ test("MP-04 with reduced motion the receipt is there at once and goes at once", 
   const sheet = page.locator("dialog.sheet--bare");
   await expect(sheet).toBeVisible();
   expect(await sheet.evaluate((e) => getComputedStyle(e).transform)).toBe("none");
+  // The drag is a gesture, not an animation: it stays.
+  const grip = await rect(sheet.locator(".sheet__grip"));
+  await page.mouse.move(195, grip.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(195, grip.y + 200, { steps: 4 });
+  await page.mouse.up();
+  await expect(sheet).toHaveCount(0);
+  await middle(page).click();
+  await expect(sheet).toBeVisible();
   const gone = await sheet.evaluate(
     (e) =>
       new Promise<number>((done) => {

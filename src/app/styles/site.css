@@ -73,6 +73,9 @@
   --map-pill-border: var(--line-float);
   --map-focus: var(--focus);
 }
+.app .meter__track {
+  stroke: var(--line-control);
+}
 /* A title takes the focus from the code, to be read out: it is not a control, so no ring (ADR 0058). */
 .app h2[tabindex="-1"]:focus-visible,
 .app h3[tabindex="-1"]:focus-visible {
@@ -137,16 +140,26 @@
     font-size: var(--size-label);
   }
 }
+/* A phone at 200% zoom: one under the other, or their words run into each other (WCAG 1.4.4). */
+@media (max-width: 259px) {
+  .app .bottom {
+    grid-template-columns: 1fr;
+  }
+}
 .app .bottom-slot > .pin {
+  position: static; /* it takes the place of the buttons: the map no longer depends on their height */
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   box-shadow: var(--shadow-sheet);
+}
+.app .bottom-slot:has(> .pin) > .bottom {
+  display: none;
 }
 .app :is(.map__lang, .map__list, .map__status).map__lang,
 .app .map__list.btn--slim.icon-btn {
   top: var(--top-h);
 }
 .app .map__status {
-  top: calc(var(--top-h) + (var(--target) - 2rem) / 2);
+  top: calc(var(--top-h) + (var(--target) - 32px) / 2);
   left: 50%;
   width: max-content;
   translate: -50%;
@@ -227,9 +240,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 .card__name {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
   font: var(--type-subtitle);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-subtitle);
@@ -328,18 +344,17 @@
 /* ---- The sheet slides in, and out with the Web Animations API (Sheet.tsx reads --sheet-leave) ---- */
 .app .sheet {
   --sheet-from: translateY(100%);
-  --sheet-leave: 200ms;
+  --sheet-leave: 200; /* milliseconds, no unit: the build rewrites 200ms as .2s, and Sheet.tsx reads the number */
   border: 0;
   border-radius: 28px 28px 0 0;
 }
 .app .sheet--top {
   border-radius: 0 0 28px 28px;
 }
-/* A sheet that opens on a field appears in place: the phone brings the field and its keyboard at once,
+/* A sheet that opens on a field is there at once, without moving: the phone brings the field and its keyboard at once,
    and a field still on its way would be scrolled after (SPEC 1.23, iPhone). */
 .app .sheet:is(.sheet--top, :has(.price-input)) {
   --sheet-from: none;
-  --sheet-fade: 0;
 }
 .app .sheet[open]:not([data-still]) {
   animation: sheet-in 320ms var(--ease-out);
@@ -354,7 +369,6 @@
 @keyframes sheet-in {
   from {
     transform: var(--sheet-from);
-    opacity: var(--sheet-fade, 1);
   }
 }
 @keyframes backdrop-in {

@@ -3,7 +3,7 @@ import ts from "typescript";
 /* global structuredClone */
 
 const PINS = {
-  app: "3b716cfb854637bd6c0c9249f679dc5aec1ba3a1e517aa9a3ca0aedd28f7f527",
+  app: "6d607d044b2f880ae3b19cc938777b7703ba81844e0df4853caedaef3da56212",
   map: "2e0ad23654c9260ec26c85968d5086e40768f02eb211bb6f62cd624968fdb074",
 };
 const normalized = (source) => source.replaceAll("\r\n", "\n");

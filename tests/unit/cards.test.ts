@@ -59,13 +59,13 @@ describe("cardBars", () => {
     expect(keys(list)).toEqual(["new", "old", "verified"]);
   });
 
-  test("at most twenty, plus the chosen one wherever it is", () => {
+  test("at most twenty, the chosen one among them wherever it is", () => {
     const many = Array.from({ length: 30 }, (_, i) =>
       bar(String(i), [["spritz", 0, 500 + i, "2026-12-01"]]),
     );
     expect(cardBars(many, VIEW, ["spritz"], null)).toHaveLength(CARDS_MAX);
     const withChosen = keys(cardBars(many, VIEW, ["spritz"], "28"));
-    expect(withChosen).toHaveLength(CARDS_MAX + 1);
+    expect(withChosen).toHaveLength(CARDS_MAX);
     expect(withChosen.at(-1)).toBe("28");
   });
 

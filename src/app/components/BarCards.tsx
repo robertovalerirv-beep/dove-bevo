@@ -93,6 +93,13 @@ export function BarCards({ cards, venues, picked, nameDrink, onPick, onOpen }: P
     onPick(venue);
   }
 
+  function inTheMiddle(card: HTMLElement): boolean {
+    const box = list.current;
+    if (!box) return false;
+    const away = card.offsetLeft + card.offsetWidth / 2 - (box.scrollLeft + box.clientWidth / 2);
+    return Math.abs(away) < card.offsetWidth / 4;
+  }
+
   function step(to: number) {
     const target = cards[Math.min(cards.length - 1, Math.max(0, to))];
     if (!target) return;
@@ -154,7 +161,8 @@ export function BarCards({ cards, venues, picked, nameDrink, onPick, onOpen }: P
                   if (e.metaKey || e.ctrlKey || e.shiftKey) return; // a new tab stays a new tab
                   e.preventDefault();
                   byHand.current = false;
-                  if (venue.key === active) {
+                  // In the middle for the eye is enough: a screen reader scrolls the cards without a finger.
+                  if (venue.key === active || inTheMiddle(e.currentTarget)) {
                     onOpen(venue);
                     return;
                   }

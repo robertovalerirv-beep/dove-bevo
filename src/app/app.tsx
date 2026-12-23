@@ -402,19 +402,23 @@ export function App({ loadMap }: Props) {
       })
       .catch(() => undefined);
   }, [wantCards, CardsComponent]);
+  // Other drinks, another list: of what is on the screen now, not of where the swipes began.
+  useEffect(() => {
+    if (view) setCardView(view);
+  }, [drinks]);
   // The person moved the map away from the chosen bar, or it has no price of the new drinks.
   useEffect(() => {
     setPicked((key) => {
       const bar = key ? venues.get(key) : undefined;
       const kept =
         bar &&
-        cardView &&
-        cardView.zoom >= MIN_ZOOM_CELLS &&
+        view &&
+        view.zoom >= MIN_ZOOM_CELLS &&
         bestPrice(bar, drinks) &&
-        bar.lat >= cardView.south &&
-        bar.lat <= cardView.north &&
-        bar.lon >= cardView.west &&
-        bar.lon <= cardView.east;
+        bar.lat >= view.south &&
+        bar.lat <= view.north &&
+        bar.lon >= view.west &&
+        bar.lon <= view.east;
       return kept ? key : null;
     });
   }, [cardView, drinks]);

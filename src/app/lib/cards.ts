@@ -33,7 +33,8 @@ const inside = (v: Bar, b: Bounds) =>
 /**
  * The bars of the view with a price of the chosen drinks, cheapest first (on a tie the most recent
  * price, then the name): price alone decides, a verified bar has no precedence here. `picked` stays
- * in the list even past the twentieth or just outside the view, so its card is never pulled away.
+ * in the list even past the twentieth (it takes the last place) or just outside the view, so its card
+ * is never pulled away.
  */
 export function cardBars<V extends Bar>(
   venues: readonly V[],
@@ -53,7 +54,9 @@ export function cardBars<V extends Bar>(
       b.row[4].localeCompare(a.row[4]) ||
       a.venue.name.localeCompare(b.venue.name, "it"),
   );
-  return priced.filter((c, i) => i < CARDS_MAX || c.venue.key === picked);
+  const at = priced.findIndex((c) => c.venue.key === picked);
+  const late = at >= CARDS_MAX ? priced.slice(at, at + 1) : [];
+  return [...priced.slice(0, CARDS_MAX - late.length), ...late];
 }
 
 /** Where a price sits from the cheapest (0) to the dearest (1) of the zone, never past the ends. */

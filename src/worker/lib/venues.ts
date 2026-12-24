@@ -1,4 +1,4 @@
-import type { CellFile, Place } from "../../shared/api-types";
+import type { BarsByCell, CellFile, Place } from "../../shared/api-types";
 import { distanceMeters, DUPLICATE_METERS } from "../../shared/venue";
 import { sameName } from "./same-name";
 import { getUserVenue, isHidden, venuesInCell } from "./db";
@@ -19,6 +19,15 @@ export async function placesFile(env: Env): Promise<Place[]> {
     `https://assets.local/data/${env.DATA_VERSION}/places.json`,
   );
   if (!response.headers.get("content-type")?.includes("application/json")) return [];
+  return await response.json();
+}
+
+/** bars.json of the deployed data: the OSM bars of every cell in one read (ADR 0059); {} if it is missing. */
+export async function barsFile(env: Env): Promise<BarsByCell> {
+  const response = await env.ASSETS.fetch(
+    `https://assets.local/data/${env.DATA_VERSION}/bars.json`,
+  );
+  if (!response.headers.get("content-type")?.includes("application/json")) return {};
   return await response.json();
 }
 

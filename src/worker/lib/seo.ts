@@ -5,7 +5,7 @@
 // every dynamic value is escaped where it enters HTML or JSON-LD.
 import { it } from "../../app/i18n/it";
 import { formatDate, formatPrice } from "../../app/lib/format";
-import type { CellPrices, Place } from "../../shared/api-types";
+import type { BarsByCell, CellPrices, Place } from "../../shared/api-types";
 import { APP_NAME, TIER_MIN_PRICES } from "../../shared/config";
 import { medianOf } from "../../shared/prices";
 import { searchKey, VENUE_KEY_PATTERN } from "../../shared/venue";
@@ -20,7 +20,7 @@ import {
   type SeoPriceRow,
 } from "./db";
 import { nearestPlace, sortByLatitude, type SortedPlace } from "./nearest";
-import { cellFile, placesFile } from "./venues";
+import { barsFile, cellFile, placesFile } from "./venues";
 import { seoText } from "../seo-texts";
 
 // ---- Escaping (SEO rule S1) ----
@@ -111,6 +111,7 @@ export function memSet(key: string, value: unknown): void {
 export const resetSeoMemory = (): void => {
   memory.clear();
   cellNames.clear();
+  barsByCell = null;
 };
 
 /** places.json by place id and by name key: parsed once per isolate and data version. */
@@ -243,29 +244,28 @@ const barLink = (key: string, cell: string, name: string, addr: string) =>
     addr ? ` (${escapeHtml(addr)})` : ""
   }</li>`;
 
-/** The bar is missing from the file of its cell, which was read: gone from OSM (SPEC 5.1). */
-function isGone(env: Env, bar: { venue_key: string; cell: string }): boolean {
-  const names = cellNames.get(`${env.DATA_VERSION}/${bar.cell}`);
-  return !bar.venue_key.startsWith("u") && names !== undefined && !names.has(bar.venue_key);
-}
+/** bars.json, parsed once per isolate and data version. */
+let barsByCell: { version: string; bars: BarsByCell } | null = null;
 
-/** Leaves out the bars that are gone, as far as a page may open files: no sitemap entry for them. */
+/** Leaves out the bars that are gone from OSM: their cell has a list and they are not in it (SPEC 5.1, ADR 0059). */
 export async function withoutGone<T extends { venue_key: string; cell: string }>(
   env: Env,
   bars: readonly T[],
 ): Promise<T[]> {
-  const osm = bars.filter((b) => !b.venue_key.startsWith("u"));
-  await resolveNames(
-    env,
-    osm.map((b) => ({ key: b.venue_key, cell: b.cell })),
-    SEO_LIMITS.hubNameCells,
+  if (barsByCell?.version !== env.DATA_VERSION) {
+    const read = await barsFile(env);
+    // A failed read says nothing about any bar, and is asked again next time.
+    barsByCell = Object.keys(read).length > 0 ? { version: env.DATA_VERSION, bars: read } : null;
+  }
+  const known = barsByCell?.bars ?? {};
+  return bars.filter(
+    (b) => b.venue_key.startsWith("u") || (known[b.cell]?.includes(b.venue_key) ?? true),
   );
-  return bars.filter((b) => !isGone(env, b));
 }
 
 /**
  * One link per bar, by key. A bar whose cell file was not opened (too many of them) is linked without
- * its name, so it is never left out; one that is missing from its own file is gone from OSM and is.
+ * its name, so it is never left out; one that is gone from OSM is.
  */
 async function barLinks(
   env: Env,
@@ -281,18 +281,12 @@ async function barLinks(
     SEO_LIMITS.hubNameCells,
   );
   const out = new Map<string, string>();
-  for (const b of bars) {
+  for (const b of await withoutGone(env, bars)) {
     const named = names.get(b.venue_key);
-    if (!isGone(env, b))
-      out.set(
-        b.venue_key,
-        barLink(
-          b.venue_key,
-          b.cell,
-          named?.name ?? seoText.unnamedBar(cityOf(b)),
-          named?.addr ?? "",
-        ),
-      );
+    out.set(
+      b.venue_key,
+      barLink(b.venue_key, b.cell, named?.name ?? seoText.unnamedBar(cityOf(b)), named?.addr ?? ""),
+    );
   }
   return { links: out, partial: unread.size > SEO_LIMITS.hubNameCells };
 }

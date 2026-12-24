@@ -247,6 +247,38 @@ describe("hub pages", () => {
     );
   });
 
+  it("a gone bar is in no sitemap and no list, however many cells there are (ADR 0059)", async () => {
+    // 35 cells with more bars come first: the cell of the gone bar is beyond the 30 files of a page.
+    await env.DB.batch([
+      ...Array.from({ length: 70 }, (_, i) =>
+        priceStatement(`n${String(500 + i)}`, { city: null, cell: `u0${String(10 + (i % 35))}z` }),
+      ),
+      priceStatement("w999999999", { city: 998 }),
+    ]);
+    const xml = await pageText("/sitemap.xml");
+    expect(xml.match(/<loc>[^<]*\/bar\//g)).toHaveLength(70);
+    expect(xml).not.toContain("w999999999");
+    expect(await main("/copertura")).not.toContain("w999999999");
+    expect(await pageText("/bar/w999999999?c=u0nd9")).toContain('content="noindex"');
+  });
+
+  it("without bars.json nothing is taken for gone", async () => {
+    await price("n10013246997");
+    await price("n999999999");
+    const original = env.ASSETS.fetch.bind(env.ASSETS);
+    env.ASSETS.fetch = (...args: Parameters<typeof original>) =>
+      (args[0] as string).endsWith("/bars.json")
+        ? Promise.resolve(
+            new Response("<!doctype html>", { headers: { "Content-Type": "text/html" } }),
+          )
+        : original(...args);
+    try {
+      expect((await pageText("/sitemap.xml")).match(/<loc>[^<]*\/bar\//g)).toHaveLength(2);
+    } finally {
+      env.ASSETS.fetch = original;
+    }
+  });
+
   it("more than 100 user bars do not break a page (D1 binds at most 100 values)", async () => {
     await env.DB.batch(
       Array.from({ length: 120 }, (_, i) =>

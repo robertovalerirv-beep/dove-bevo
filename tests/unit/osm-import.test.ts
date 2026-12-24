@@ -77,6 +77,30 @@ describe("OSM import (M1-02)", () => {
     expect(cell.v[0]?.[6]).toBe(-1);
   });
 
+  it("lists every bar by cell in bars.json, the same ones as the cell files", () => {
+    const listed = parse(files, "bars.json") as Record<string, string[]>;
+    expect(listed["u0nd9"]).toEqual(["n1", "n2", "r42", "w99"]);
+    const cells = [...files.keys()].filter((path) => path.startsWith("v/"));
+    expect(Object.keys(listed).map((cell) => `v/${cell}.json`)).toEqual(cells);
+  });
+
+  it("keeps the cafes confirmed by hand, with kind 0, and no other cafe (ADR 0059)", () => {
+    const kept = buildDataset(
+      [
+        milano,
+        point("n14110635202", 45.4528077, 9.2009443, { amenity: "cafe", name: "My Home Café" }),
+        point("n6539942448", 45.4890164, 9.1873667, { amenity: "cafe", name: "Lucky bar" }),
+        square("w211927698", { amenity: "cafe", name: "Special Coffee" }),
+        point("n6", 45.4646, 9.1905, { amenity: "cafe", name: "Caffè Escluso" }),
+      ],
+      "20261010",
+    );
+    const listed = parse(kept, "bars.json") as Record<string, string[]>;
+    expect(listed).toEqual({ u0nd9: ["n14110635202", "w211927698"], u0ndc: ["n6539942448"] });
+    const cell = parse(kept, "v/u0ndc.json") as CellFile;
+    expect(cell.v).toEqual([["n6539942448", "Lucky bar", 0, 45.48902, 9.18737, "", 0]]);
+  });
+
   it("writes places.json with only cities and towns, by bar count", () => {
     expect(parse(files, "places.json") as Place[]).toEqual([
       [10282, "Milano", 45.4642, 9.19, 4],

@@ -14,6 +14,9 @@ export interface CellFile {
   v: CellVenue[];
 }
 
+/** `bars.json`: the keys of the bars of every cell file, by geohash5 (ADR 0059). */
+export type BarsByCell = Record<string, string[]>;
+
 /** `places.json` row: [cityId, name, lat, lon, nBars], sorted by nBars descending. */
 export type Place = [number, string, number, number, number];
 

@@ -14,14 +14,19 @@ const problems = [];
 const fail = (message) => problems.push(message);
 
 const cells = readdirSync(join(dir, "v")).filter((f) => f.endsWith(".json"));
+const byCell = JSON.parse(readFileSync(join(dir, "bars.json"), "utf8"));
+if (Object.keys(byCell).length !== cells.length) fail("bars.json: not one entry per cell file");
 let bars = 0;
-let largest = 0;
+let largest = statSync(join(dir, "bars.json")).size;
 for (const name of cells) {
   if (!/^[0-9b-hjkmnp-z]{5}\.json$/.test(name)) fail(`${name}: not a geohash5 file name`);
   const path = join(dir, "v", name);
   largest = Math.max(largest, statSync(path).size);
   const file = JSON.parse(readFileSync(path, "utf8"));
   if (!Array.isArray(file.c) || !Array.isArray(file.v)) fail(`${name}: missing c or v`);
+  const keys = (file.v ?? []).map(([key]) => key);
+  if (JSON.stringify(byCell[name.slice(0, 5)]) !== JSON.stringify(keys))
+    fail(`${name}: bars.json lists other bars`);
   for (const row of file.v ?? []) {
     const [key, label, kind, lat, lon, addr, ci] = row;
     const ok =
@@ -66,7 +71,7 @@ for (const name of fragments) {
     }
   }
 }
-const total = cells.length + fragments.length + 2;
+const total = cells.length + fragments.length + 3; // bars.json, places.json, LICENSE.txt
 if (total > MAX_FILES) fail(`${total} files, more than ${MAX_FILES}`);
 if (largest > MAX_BYTES) fail(`largest file ${largest} bytes, more than ${MAX_BYTES}`);
 

@@ -33,6 +33,20 @@ Non stanno in SPEC né negli ADR: chi tocca queste parti li legga prima.
 
 ---
 
+## 2026-12-24 · Mail di Search Console: café confermati di nuovo sulla mappa, sitemap senza bar spariti (ramo `claude/lucid-wright-fzjyxt`) · SPEC 1.26, ADR 0059
+
+**Richiesta di Roberto:** due mail di Search Console («noindex», «pagina alternativa con canonical»); correggere la sitemap; i café restano fuori dall'import; My Home Café, Lucky bar e Special Coffee sono confermati e devono stare sulla mappa.
+
+**Causa (misurata, ADR 0059):** le esclusioni sono volute (6 link `/?at=` verso la home, 3 café non importati); la sitemap però riconosceva i bar spariti solo in 30 celle su 74.
+
+**Fatto:** `KEPT_CAFES` nell'import con i tre locali; `bars.json` scritto dall'import e letto da sitemap, pagine città e `/copertura`.
+
+**Prove:** quattro test nuovi, falliti prima del codice (`osm-import.test.ts`, `seo-links.test.ts`); unit e Worker 965 su 965; `scripts/osm-import/selftest.sh` con osmium riuscito.
+
+**Da verificare dopo il deploy:** le tre schede aprono il locale con i prezzi, senza `noindex`, e stanno in sitemap. In Search Console non premere «Convalida correzione» sui due motivi nuovi.
+
+---
+
 ## 2026-12-23 · Mappa a tutto schermo con le schede dei bar (ramo `claude/project-thread-16ylpn`) · SPEC 1.25, ADR 0058
 
 **Richiesta di Roberto:** il sito sembra artigianale e statico; colori e font restano, animazioni e dettagli no. Tra tre proposte ha scelto la C «mappa piena», con le schede ordinate solo per prezzo (chat del 23/12).

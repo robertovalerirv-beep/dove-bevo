@@ -1,6 +1,12 @@
 // OSM import core (SPEC 5.1, D-11): features from `osmium export` (GeoJSON, unique ids
 // "n123"/"w456"/"r789") → static files. Pure: the CLI (build.mjs) does the I/O.
-import type { CellFile, CellVenue, Place, VenueKind } from "../../src/shared/api-types.ts";
+import type {
+  BarsByCell,
+  CellFile,
+  CellVenue,
+  Place,
+  VenueKind,
+} from "../../src/shared/api-types.ts";
 import { CELL_PRECISION, encodeGeohash } from "../../src/shared/geohash.ts";
 import { fragmentName, significantWords } from "../../src/shared/venue.ts";
 import { gzipSync } from "node:zlib";
@@ -37,6 +43,12 @@ const DEFAULT_LIMITS: Limits = {
 // Index = kind code (api-types). "cafe" keeps code 0 but is not imported (too many, little value).
 const KINDS = ["cafe", "bar", "pub", "biergarten", "nightclub"];
 const SKIPPED_KINDS = 1;
+/** The cafes on the map all the same: confirmed by Roberto, with prices already entered (ADR 0059). */
+const KEPT_CAFES = new Set([
+  "n14110635202", // My Home Café, Milano
+  "n6539942448", // Lucky bar, Milano
+  "w211927698", // Special Coffee, Roma
+]);
 const PLACES = ["city", "town"];
 const MAX_NAME = 120;
 const CITY_RADIUS_KM = 15;
@@ -273,7 +285,7 @@ export function buildDataset(
         continue;
       }
       cities.push({ id: Number(key.slice(1)), name, lat: round5(lat), lon: round5(lon), bars: 0 });
-    } else if (kind >= SKIPPED_KINDS) {
+    } else if (kind >= SKIPPED_KINDS || (kind === 0 && KEPT_CAFES.has(key))) {
       const reason = invalidReason(name, lat, lon);
       if (reason) {
         skip("bar", key, reason);
@@ -309,6 +321,7 @@ export function buildDataset(
   }
 
   const files = new Map<string, string>();
+  const barsByCell: BarsByCell = {};
   for (const [cell, { cities: table, rows }] of cells) {
     rows.sort(([a], [b]) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
     const file: CellFile = {
@@ -324,7 +337,9 @@ export function buildDataset(
       ]),
     };
     files.set(`v/${cell}.json`, JSON.stringify(file));
+    barsByCell[cell] = file.v.map(([key]) => key);
   }
+  files.set("bars.json", JSON.stringify(barsByCell));
   const places: Place[] = cities
     .sort((a, b) => b.bars - a.bars || a.name.localeCompare(b.name, "it"))
     .map((c) => [c.id, c.name, c.lat, c.lon, c.bars]);

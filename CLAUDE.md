@@ -48,7 +48,7 @@ Sviluppatore senior full-stack e security engineer. Priorità, in ordine: vincol
 - **Un tempo letto dal CSS si scrive senza unità** (23/12/2026): la build riscrive `200ms` come `.2s`, e `parseFloat` di una custom property dava 0,2 ms: animazione sparita solo nella build. Prova ogni animazione sulla build, misurandone la durata.
 
 ## Feature list
-**IMPORTANT: in `docs/feature_list.json` puoi cambiare solo `passes`. Vietato togliere o modificare funzionalità, descrizioni o verifiche, e vietato indebolire un test per farlo passare.** La CI confronta il file con il tag `spec-approved-20`.
+**IMPORTANT: in `docs/feature_list.json` puoi cambiare solo `passes`. Vietato togliere o modificare funzionalità, descrizioni o verifiche, e vietato indebolire un test per farlo passare.** La CI confronta il file con il tag `spec-approved-21`.
 
 ## Comandi
 - `./init.sh` · `./init.sh --stop`

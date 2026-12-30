@@ -142,11 +142,11 @@ export function BarCards({ cards, venues, picked, nameDrink, onPick, onOpen }: P
           const tier = hh ? "neutro" : tierOf(cents, range?.median ?? null);
           const stale = isStale(day, today);
           const bare = (c: number) => formatPrice(c).replace(" €", "");
-          const meta = [
-            nameDrink && (it.drinks[drink] ?? drink),
-            venue.addr || it.kinds[venue.kind],
-            stale && it.bar.toConfirm,
-          ].filter(Boolean);
+          // The street and the kind of bar are in its page: here every line is map taken away (SPEC 1.27).
+          const meta = [nameDrink && (it.drinks[drink] ?? drink), stale && it.bar.toConfirm].filter(
+            Boolean,
+          );
+          const ruler = hh === 0 ? range : null;
           return (
             <li key={venue.key}>
               <a
@@ -183,14 +183,18 @@ export function BarCards({ cards, venues, picked, nameDrink, onPick, onOpen }: P
                   {formatPrice(cents)}
                   {hh === 1 && ` ${it.bar.happyHour}`}
                 </span>
-                <span class="card__meta">{meta.join(" · ")}</span>
-                {range && hh === 0 && (
-                  <>
-                    <ZoneRuler range={range} cents={cents} />
-                    <span class="sr-only">
-                      {it.add.zoneRange(bare(range.min), bare(range.max), bare(range.median))}
-                    </span>
-                  </>
+                {(meta.length > 0 || ruler) && (
+                  <span class="card__zone">
+                    {meta.length > 0 && <span class="card__meta">{meta.join(" · ")}</span>}
+                    {ruler && (
+                      <>
+                        <ZoneRuler range={ruler} cents={cents} />
+                        <span class="sr-only">
+                          {it.add.zoneRange(bare(ruler.min), bare(ruler.max), bare(ruler.median))}
+                        </span>
+                      </>
+                    )}
+                  </span>
                 )}
               </a>
             </li>

@@ -145,7 +145,9 @@ test("MP-02 the cards: the priced bars of the view, cheapest first, with step an
   expect(now.length).toBeGreaterThanOrEqual(3);
   expect(now).toEqual([...now].sort((a, b) => a - b));
   const jardin = links(page).filter({ hasText: "Le Jardin Bistrot" });
-  await expect(jardin).toContainText("Via San Maurilio");
+  // The street and the kind of bar are read by opening the bar (SPEC 1.27); one drink chosen: not named.
+  await expect(jardin).not.toContainText("Via San Maurilio");
+  await expect(jardin.locator(".card__meta")).toHaveCount(0);
   await expect(jardin).toContainText("Giusto: 4,50");
   await expect(jardin.locator(".ruler")).toHaveCount(1);
   await expect(jardin).toContainText("In zona va da 4,00 a 9,00");
@@ -161,6 +163,63 @@ test("MP-02 the cards: the priced bars of the view, cheapest first, with step an
   await chooseDrinks(page, "Negroni");
   await expect(cards(page)).toHaveCount(0);
 });
+
+for (const width of [390, 360, 320])
+  test(`MP-02 ${String(width)} px: a low card, the ruler as wide as it, the map gets the room`, async ({
+    page,
+  }, info) => {
+    // One old price with a long name: what stays beside the ruler, and a name that must not wrap.
+    await page.route("**/data/*/v/u0nd9.json", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { v: unknown[][] };
+      for (const v of body.v)
+        if (v[0] === MARTINI.key) v[1] = "Antica Terrazza Martini con Vista sul Duomo di Milano";
+      await route.fulfill({ response, json: body });
+    });
+    await page.route("**/api/prices/u0nd9", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { p: unknown[][] };
+      for (const p of body.p) if (p[0] === JARDIN.key) p[4] = "2025-01-10";
+      await route.fulfill({ response, json: body });
+    });
+    await page.setViewportSize({ width, height: 844 });
+    await wine(page);
+    const heights = () =>
+      links(page).evaluateAll((all) => all.map((a) => a.getBoundingClientRect().height));
+    for (const h of await heights()) {
+      expect(h).toBeGreaterThanOrEqual(48);
+      expect(h).toBeLessThanOrEqual(64);
+    }
+    const first = links(page).first();
+    const card = await rect(first);
+    expect((await rect(first.locator(".ruler"))).width).toBeGreaterThan(card.width - 40);
+    const old = links(page).filter({ hasText: "Le Jardin Bistrot" });
+    await expect(old.locator(".card__meta")).toHaveText("Da confermare");
+    const long = links(page).filter({ hasText: "Antica Terrazza" });
+    const name = await rect(long.locator(".card__name"));
+    const price = await rect(long.locator(".price__value"));
+    expect(apart(name, price)).toBe(true);
+    expect(price.x + price.width).toBeLessThanOrEqual((await rect(long)).x + card.width);
+    const legend = await rect(page.locator(".legend"));
+    expect(legend.height).toBeLessThanOrEqual(28);
+    await page.screenshot({ path: info.outputPath(`mp-02-low-${String(width)}.png`) });
+
+    // Two drinks: the card says which one the price is of, and the ruler never gets too short to read.
+    await chooseDrinks(page, "Calice di vino", "Spritz");
+    await expect(links(page).first().locator(".card__meta")).toContainText(/Calice di vino|Spritz/);
+    for (const track of await cards(page)
+      .locator(".ruler__track")
+      .evaluateAll((all) => all.map((t) => t.getBoundingClientRect().width)))
+      expect(track).toBeGreaterThanOrEqual(40);
+    expect(await smallTargets(page)).toEqual([]);
+    await page.screenshot({ path: info.outputPath(`mp-02-low-two-${String(width)}.png`) });
+
+    // Under five prices there is no ruler: one row, still a full target.
+    await chooseDrinks(page, "Spritz");
+    await expect(cards(page).locator(".ruler")).toHaveCount(0);
+    for (const h of await heights()) expect(h).toBeGreaterThanOrEqual(48);
+    await page.screenshot({ path: info.outputPath(`mp-02-low-few-${String(width)}.png`) });
+  });
 
 test("MP-02 after a swipe, other drinks list the bars that are on the screen now", async ({
   page,

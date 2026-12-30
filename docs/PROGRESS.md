@@ -33,6 +33,22 @@ Non stanno in SPEC né negli ADR: chi tocca queste parti li legga prima.
 
 ---
 
+## 2026-12-30 · Schede della mappa più basse (ramo `claude/determined-bell-4mhq42`) · SPEC 1.27, ADR 0060
+
+**Richiesta di Roberto:** la mappa deve essere la parte predominante; dalla scheda via l'indirizzo e il tipo di locale, righello a tutta larghezza. Scelta fatta su schermate di prova del sito vero.
+
+**Causa (misurata a 393×695 px):** mappa libera tra controlli e legenda 339 px, il 49%; la scheda da sola ne occupava 122 e spingeva in su legenda e attribuzioni.
+
+**Fatto (MP-02):** scheda di circa 60 px con nome, prezzo e righello; accanto al righello solo il nome del drink (più drink scelti) e «da confermare» (oltre 90 giorni), a 12 px come le cifre del righello, perché una sola scheda più alta alza tutte le altre; legenda senza margine verticale. Solo `BarCards.tsx` e `site.css`.
+
+**Prove:** il test nuovo «a low card» (390, 360 e 320 px) falliva prima del codice con 122 px contro i 64 ammessi, poi verde su Chromium e WebKit; `map-cards.spec.ts` verde per il resto. Schermate della build: `docs/screenshots/mp/schede-basse.jpg` (un drink, meno di 5 prezzi, due drink). L'esito della verifica completa è nella PR.
+
+**Test cambiato perché è cambiato il requisito:** in `map-cards.spec.ts` la scheda non deve più contenere l'indirizzo.
+
+**Da fare per Roberto:** pubblicare il tag `spec-approved-21` sul commit della SPEC (fino ad allora la guardia della feature list è rossa); dopo il deploy, guardare le schede su iPhone, di giorno e di notte.
+
+---
+
 ## 2026-12-24 · Mail di Search Console: café confermati di nuovo sulla mappa, sitemap senza bar spariti (ramo `claude/lucid-wright-fzjyxt`) · SPEC 1.26, ADR 0059
 
 **Richiesta di Roberto:** due mail di Search Console («noindex», «pagina alternativa con canonical»); correggere la sitemap; i café restano fuori dall'import; My Home Café, Lucky bar e Special Coffee sono confermati e devono stare sulla mappa.

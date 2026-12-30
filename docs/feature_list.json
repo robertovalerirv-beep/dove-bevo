@@ -829,7 +829,7 @@
     "id": "MP-02",
     "milestone": "MP",
     "descrizione": "Schede dei bar con un prezzo",
-    "verifica": "unit + e2e Chromium e WebKit 390×844: da zoom 13 le schede sono i bar visibili con un prezzo dei drink scelti, al massimo 20, dal prezzo più basso (a parità il più recente), senza precedenza ai gestori verificati; ognuna dice nome, indirizzo, prezzo con gradino (D-12) e, con ≥ 5 prezzi, il righello della zona; cambiando drink cambiano; nessuna scheda e nessuna frase dove non ci sono prezzi, sotto zoom 13, mentre si piazza un bar nuovo e su schermi alti meno di 500 px; il codice è un file a richiesta, shell ≤ 50 KB gzip; axe senza violazioni nei due temi",
+    "verifica": "unit + e2e Chromium e WebKit 390×844: da zoom 13 le schede sono i bar visibili con un prezzo dei drink scelti, al massimo 20, dal prezzo più basso (a parità il più recente), senza precedenza ai gestori verificati; ognuna dice nome, prezzo con gradino (D-12) e, con ≥ 5 prezzi, il righello della zona largo quanto la scheda; la via e il tipo di locale stanno solo nella scheda del bar; il nome del drink c'è solo con più drink scelti e «da confermare» solo oltre 90 giorni; una scheda con nome, prezzo e righello è alta al massimo 64 px e mai meno di 48; cambiando drink cambiano; nessuna scheda e nessuna frase dove non ci sono prezzi, sotto zoom 13, mentre si piazza un bar nuovo e su schermi alti meno di 500 px; il codice è un file a richiesta, shell ≤ 50 KB gzip; axe senza violazioni nei due temi",
     "passes": true
   },
   {
